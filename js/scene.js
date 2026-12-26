@@ -61,7 +61,7 @@ export function scene({people=0,lights=[],pop=-1,d=now(),p=phase(d),small=false,
  const se=season(d),[t,k]=TINT[p],c=x=>mix(x,t,k),L=LANDC[se],dark=p==='night'||p==='dusk',dec=d.getMonth()===11||(d.getMonth()===0&&d.getDate()<7);let o='';
  if(p!=='day')o+=Array.from({length:p==='night'?46:20},(_,i)=>`<circle ${i%5?'':'class="tw" style="animation-delay:-'+(i*.7).toFixed(1)+'s"'} cx="${(-240+rnd(i)*880).toFixed(0)}" cy="${(rnd(i+50)*190-20).toFixed(0)}" r="${(.7+rnd(i+99)*1.1).toFixed(1)}" fill="#fff" opacity="${(.45+rnd(i+7)*.5).toFixed(2)}"/>`).join('');
  const sy=p==='day'?112:p==='gold'?168:p==='dawn'?164:p==='dusk'?120:108;
- if(p==='night'||p==='dusk')o+=`<circle cx="334" cy="${sy}" r="34" fill="#fff" opacity=".07"/><path d="M345 ${sy+13}a20 20 0 1 1-6-32 16 16 0 0 0 6 32z" fill="#fff3cf"/>`;
+ if(small);else if(p==='night'||p==='dusk')o+=`<circle cx="334" cy="${sy}" r="34" fill="#fff" opacity=".07"/><path d="M345 ${sy+13}a20 20 0 1 1-6-32 16 16 0 0 0 6 32z" fill="#fff3cf"/>`;
  else o+=`<circle cx="334" cy="${sy}" r="58" fill="#fff" opacity=".1"/><circle cx="334" cy="${sy}" r="41" fill="#fff" opacity=".13"/><circle cx="334" cy="${sy}" r="25" fill="${p==='day'?'#ffe07a':'#ffd08a'}"/>`;
  const cl=(x,y,s,op,b)=>`<g class="cl" style="animation-duration:${b}s"><path transform="translate(${x} ${y}) scale(${s})" d="M0 20a12 12 0 0 1 4-23 18 18 0 0 1 34-6 14 14 0 0 1 22 9 11 11 0 0 1 2 20z" fill="${c('#ffffff')}" opacity="${op}"/></g>`;
  o+=cl(-120,120,1.1,.5,90)+cl(small?196:214,small?196:150,small?.5:.8,p==='day'?.75:.35,120)+(small?'':cl(24,168,.62,p==='day'?.6:.28,100))+cl(470,110,1.2,.5,110);

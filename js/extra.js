@@ -1,9 +1,10 @@
 // Suche über alles und das Blatt für schwere Tage
-import {$,esc,D,today,now,plus,mon,fmt,dm} from './util.js';
+import {$,esc,D,iso,today,now,plus,mon,fmt,dm,icon} from './util.js';
 import {CAT,parse} from './content.js';
-import {S,all} from './store.js';
+import {S,all,dev} from './store.js';
 import {entries,NOT,kids,me,other,named,members,owner,av} from './views.js';
 import {icsRead} from './sync.js';
+import {TAGN,hm,tags,daySum,strip} from './tag.js';
 import {hd,show,opt} from './forms.js';
 const X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 const flat=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
@@ -48,3 +49,8 @@ export function icsItems(v){const T=today(),out={},h=s=>{let a=5381;for(const c 
  G.forEach((x,i)=>{if(!v['g'+i])return;for(const e of x.l){const b=x.m&&v.vor,d=b?plus(e.d,-1):e.d,many=x.l.length>6;if(d<T&&!e.r&&!(e.end>=T))continue;
   out['k'+h(x.t+(e.uid||''))+h(e.d+(e.z||''))]={title:x.m&&!/raus/i.test(x.t)?`${x.t} rausstellen`:x.t,cat:x.m?'haus':parse(x.t).cat||'termin',date:d<T?T:d,time:x.m?'':e.z||'',step:0,who:v.iwho||'',repeat:e.r||'',amount:0,supply:0,ref:'',note:[b?`Abholung am ${fmt(e.d,dm)}`:'',e.end&&e.end>e.d?`bis ${fmt(e.end,dm)}`:'',e.l||''].filter(Boolean).join('\n'),created:T,...(many?{cal:1}:{})}}});
  return out}
+
+/* ---------- Verlauf des Babytags ---------- */
+export function tagList(id){const L=tags(id),T=today();show('tag',id,`${hd('Verlauf')}<h3>Nachtragen</h3><div class="two"><label>Was<select id="tk">${opt(Object.entries(TAGN),'e')}</select></label><label>Uhrzeit<input id="tz" type="time" required value="${hm(now())}"></label></div><div class="bar"><button class="btn go">Eintragen</button></div>
+ ${[0,1,2,3,4,5,6].map(n=>{const d=plus(T,-n),l=L.filter(x=>iso(new Date(x.t))===d).reverse();return l.length?`<h3 style="margin:26px 2px 2px">${n===0?'Heute':n===1?'Gestern':fmt(d,{weekday:'long',day:'numeric',month:'long'})}</h3><p>${daySum(L,d)}</p><div class="card skyc" style="padding:8px 12px 4px">${strip(L,d)}</div><ul class="rows" style="margin-top:10px">${l.map(x=>`<li class="row" style="grid-template-columns:112px minmax(0,1fr) auto"><input type="time" data-tt="${esc(x.id)}" value="${hm(x.t)}" aria-label="Uhrzeit für ${TAGN[x.k]}"><span class="main"><b>${TAGN[x.k]}</b></span><button type="button" class="more" data-a="tagdel" data-id="${esc(x.id)}" aria-label="Löschen">${icon('x')}</button></li>`).join('')}</ul>`:''}).join('')}
+ <p class="soft" style="margin-top:22px">Einträge bleiben drei Wochen und gehen beim Abgleich aufs andere Handy.</p><div class="bar">${X('tagoff',dev().notag?'Wieder anzeigen':'Diese Karte ausblenden')}</div>`)}

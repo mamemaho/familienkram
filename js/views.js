@@ -2,6 +2,7 @@
 import {$,esc,icon,D,iso,today,now,plus,mon,diff,isD,fmt,dm,long,rel,eur,eur0,monday,week,months,pl,list,holi,LAND,I} from './util.js';
 import {stepsOf,CAT,GS,PLAN,SIZE,SET,sizeAt,ahead,HUT,HUTS,GR,FREQ,GIFT,KK,nextOcc,ageOn,ONCE,FIRST,DOCS,DISH,PACK,TAKE,LINK} from './content.js';
 import {S,all,conf,dev,dirty,photoUrl} from './store.js';
+import {babyCard,tags} from './tag.js';
 import {scene,sky,skyTop,phase,season,SPOT,LIGHT,MAX,mini,WHO,ANY} from './scene.js';
 
 export const st={tab:'heute',sub:{planen:'kal',einkauf:'liste',kind:'uebersicht'},cat:'alle',who:'',sel:'',cal:0,done:false,more:false,kid:'',size:{},q:'',pop:-1};
@@ -81,6 +82,7 @@ function heute(){const T=today(),E=entries().filter(e=>e.k==='i'),m=me(),due=E.f
  o+=`<h2>${n?n>3?'Drei Dinge reichen':'Heute dran':'Heute ist nichts fällig'}</h2>`+(n?rows(st.more?mine:mine.slice(0,3)):`<div class="card mint"><p style="margin:0">${E.length?'Alles Wichtige ist erledigt oder verteilt. Genieß die Luft.':'Tippe auf das Plus und schreib, was dir im Kopf herumgeht.'}</p></div>`);
  const eve=now().getHours()>=17||now().getHours()<4,soft=mine.filter(e=>!e.time);if(n)o+=`<div class="bar">${n>3?btn('more',st.more?'Weniger zeigen':n-3===1?'Noch eine Sache':`Noch ${n-3} Sachen`,'','sm'):''}${eve&&soft.length?btn('enough','Genug für heute','','sm'):btn('schwer','Heute geht wenig','','sm')}</div>`;
  if(eve&&kids().length&&!all('momente').some(x=>x.d===T))o+=`<div class="card peach" style="margin-top:12px"><h3>Was war heute schön?</h3><form id="nf" class="two" style="grid-template-columns:1fr auto;margin-top:10px" autocomplete="off"><input id="nice" maxlength="300" aria-label="Was war heute schön?" placeholder="Ein Satz genügt"><button class="btn dk">Merken</button></form></div>`;
+ if(!dev().notag)for(const k of kids())if(tags(k.id).at(-1)?.t>now()-30*36e5)o+=babyCard(k);
  if(theirs.length)o+=`<h2 class="sp" style="justify-content:flex-start">${av(theirs[0].who)} ${esc(new Set(theirs.map(t=>t.who)).size===1?theirs[0].who+' kümmert sich':'Andere kümmern sich')}</h2>`+rows(theirs);
  if(s)o+=`<button class="info" data-a="tab" data-id="einkauf">${icon('cart')}<span>${esc(s)}</span></button>`;
  o+=specials(T)+firsts();
@@ -171,7 +173,7 @@ const planOf=k=>{const by={};all('items').forEach(i=>i.ref&&(by[i.ref]=i));retur
 function prow(p,k,T){const s=p.it?.done?'':p.it?.date?`Termin ${rel(p.it.date).toLowerCase()}${p.it.time?', '+esc(p.it.time)+' Uhr':''}`:(p.tol||p.e)<T?'<span class="late">nicht eingetragen</span>':p.s<=T?'<span class="late">jetzt dran</span>':'';
  return`<li class="row ${p.it?.done?'isdone':''}"><button class="tick ${p.it?.done?'on':''}" style="--c:var(--kind)" data-a="plandone" data-id="${esc(p.id)}" aria-label="${esc(p.t)} erledigt"></button><button class="main" data-a="${p.it?'openi':'openp'}" data-id="${esc(p.it?p.it.id:p.id)}"><b>${p.t}</b><small>${p.u?`${fmt(p.s,dm)} bis ${fmt(p.e,dm)}${p.tol!==p.e?`, spätestens ${fmt(p.tol,dm)}`:''}`:`ab ${fmt(p.s,dm)}`}${s?' · '+s:''}</small></button><span></span></li>`}
 function uebersicht(k,T){const P=planOf(k).filter(p=>!p.it?.done&&(p.tol||p.e)>=T).slice(0,3),m=months(k.birth,T),z=sizeAt(m),nx=SIZE[SIZE.indexOf(z)+1],Q=all('fragen').filter(q=>q.kid===k.id&&!q.a),M=all('momente').filter(x=>!x.kid||x.kid===k.id).sort((a,b)=>a.d<b.d?1:-1)[0];
- let o=`<div class="bar" style="margin-top:0">${btn('moment','Moment festhalten','','go')}${btn('frage','Frage für den Arzt')}</div>`;
+ let o=`<div class="bar" style="margin-top:0">${btn('moment','Moment festhalten','','go')}${btn('frage','Frage für den Arzt')}</div>${k.birth<=T&&m<24&&!dev().notag?babyCard(k):''}`;
  if(M)o+=`<h2>Zuletzt festgehalten</h2><button class="mom big" style="width:100%" data-a="openm" data-id="${esc(M.id)}">${M.pic?`<img data-pic="${esc(M.pic)}" alt="">`:''}<div><b>${esc(M.first||M.t)}</b><small class="soft">${fmt(M.d,{day:'numeric',month:'long'})}${M.first&&M.t?' · '+esc(M.t):''}</small></div></button>`;
  o+=`<h2>Als Nächstes</h2>${P.length?`<ul class="rows">${P.map(p=>prow(p,k,T)).join('')}</ul>`:'<p class="soft">Keine Vorsorge offen.</p>'}`;
  o+=`<h2>Fragen für den nächsten Arzttermin</h2>${Q.length?`<ul class="rows">${Q.map(frow).join('')}</ul>`:'<p class="soft">Nachts um drei fällt sie dir ein, in der Praxis ist sie weg. Hier nicht.</p>'}`;
