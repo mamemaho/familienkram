@@ -3,7 +3,7 @@ import {esc,D,today,now,plus,icon} from './util.js';
 import {all} from './store.js';
 const H=36e5,two=n=>String(n).padStart(2,'0');
 const IC={e:'M9.500 2.500h5M10.500 2.500v3M13.500 2.500v3M8 10c0-2.500 1.500-3 2-4.500h4c.5 1.500 2 2 2 4.500v9.500a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM8 13h3.500M8 17h3.500',w:'M3 6.500h18v3.500c-3.500 0-6 3-6 7.500H9C9 13 6.500 10 3 10zM3 10h3.500M17.500 10H21',s:'M19.500 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9.500 10.300z',a:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M4.500 12h-2M21.500 12h-2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400'};
-export const TAGN={e:'Gegessen',w:'Gewickelt',s:'Eingeschlafen',a:'Aufgewacht'};
+export const TAGN={e:'Gegessen',w:'Gewickelt',s:'Schläft ein',a:'Ist wach'};
 export const hm=t=>{const d=new Date(t);return two(d.getHours())+':'+two(d.getMinutes())};
 const span=ms=>{const m=Math.max(0,Math.floor(ms/6e4));return m<60?`${m} Min.`:`${Math.floor(m/60)}:${two(m%60)} Std.`};
 export const tags=id=>all('tag').filter(x=>x.kid===id).sort((a,b)=>a.t-b.t);

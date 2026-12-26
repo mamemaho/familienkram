@@ -79,10 +79,11 @@ function heute(){const T=today(),E=entries().filter(e=>e.k==='i'),m=me(),due=E.f
  if(phone&&!alone)o+=`<div class="card tint" style="margin-top:16px"><h3>Zuerst installieren</h3><p>${/Android/.test(navigator.userAgent)?'Im Browsermenü „App installieren“ wählen.':'In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.'} Trag erst danach etwas ein, Browser und App haben getrennte Speicher.</p></div>`;
  if(!conf().setup)o+=`<div class="card rose" style="margin-top:16px"><h3>${all('items').length||kids().length?'Neu: Die App denkt jetzt mit':'Willkommen bei Familienkram'}</h3><p>${all('items').length||kids().length?'Eine Minute für Namen, Kind und Elternzeit, dann weiß sie, was bei euch wann dran ist. Eure Einträge sind alle noch da.':'Eine Minute für Namen, Kind und Elternzeit. Danach weiß die App, was bei euch wann dran ist.'}</p><div class="bar">${btn('setup','Los geht’s','','go')}</div></div>`;
  const s=shops();
+ const h=now().getHours(),nacht=h>=22||h<6,bc=dev().notag?'':kids().filter(k=>tags(k.id).at(-1)?.t>now()-30*36e5).map(babyCard).join('');if(nacht)o+=bc;
  o+=`<h2>${n?n>3?'Drei Dinge reichen':'Heute dran':'Heute ist nichts fällig'}</h2>`+(n?rows(st.more?mine:mine.slice(0,3)):`<div class="card mint"><p style="margin:0">${E.length?'Alles Wichtige ist erledigt oder verteilt. Genieß die Luft.':'Tippe auf das Plus und schreib, was dir im Kopf herumgeht.'}</p></div>`);
  const eve=now().getHours()>=17||now().getHours()<4,soft=mine.filter(e=>!e.time);if(n)o+=`<div class="bar">${n>3?btn('more',st.more?'Weniger zeigen':n-3===1?'Noch eine Sache':`Noch ${n-3} Sachen`,'','sm'):''}${eve&&soft.length?btn('enough','Genug für heute','','sm'):btn('schwer','Heute geht wenig','','sm')}</div>`;
  if(eve&&kids().length&&!all('momente').some(x=>x.d===T))o+=`<div class="card peach" style="margin-top:12px"><h3>Was war heute schön?</h3><form id="nf" class="two" style="grid-template-columns:1fr auto;margin-top:10px" autocomplete="off"><input id="nice" maxlength="300" aria-label="Was war heute schön?" placeholder="Ein Satz genügt"><button class="btn dk">Merken</button></form></div>`;
- if(!dev().notag)for(const k of kids())if(tags(k.id).at(-1)?.t>now()-30*36e5)o+=babyCard(k);
+ if(!nacht)o+=bc;
  if(theirs.length)o+=`<h2 class="sp" style="justify-content:flex-start">${av(theirs[0].who)} ${esc(new Set(theirs.map(t=>t.who)).size===1?theirs[0].who+' kümmert sich':'Andere kümmern sich')}</h2>`+rows(theirs);
  if(s)o+=`<button class="info" data-a="tab" data-id="einkauf">${icon('cart')}<span>${esc(s)}</span></button>`;
  o+=specials(T)+firsts();

@@ -16,10 +16,12 @@ Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschir
 | `js/views.js` | die fünf Reiter |
 | `js/flows.js` | geführte Abläufe: Einrichten, Wochengespräch, Hüte, Wald, Abgleich, Karte |
 | `js/forms.js` | Eingabeblätter |
+| `js/extra.js` | Suche, schwere Tage, Kalenderdateien einlesen, Verlauf des Babytags |
+| `js/tag.js` | Essen, Wickeln, Schlafen mit Tagesstreifen |
 | `js/content.js` | Inhalte: Vorsorge, Vorschläge, Zuständigkeiten, Gerichte, Geschenkideen |
 | `js/scene.js` | gezeichnete Szene und Baum |
 | `js/store.js` | Speicher, Zwischenstände, Zusammenführen |
-| `js/sync.js` | QR-Abgleich, Dateien, Kalender |
+| `js/sync.js` | QR-Abgleich, Dateien, Kalender, GiroCode |
 | `kalender.html` | übernimmt Termine in Safari in den Kalender |
 
 Kein Build-Schritt. Nach jeder Änderung `node tools/version.mjs` ausführen, sonst zeigen installierte Apps weiter die alte Fassung.
