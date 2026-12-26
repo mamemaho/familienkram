@@ -4,7 +4,7 @@ import {SHOP,stepsOf,PACK,EVERY,CAT,GS,REP,OCC,AUTO,ONCE,PLAN,SET,sizeAt,GR,grp,
 import * as store from './store.js';
 import {S,all,conf,dev,put,patch,setConf,setDev,listen,load,backed,photoPut,photoDel,photoGet} from './store.js';
 import * as V from './views.js';
-import {st,VIEWS,nav,pics,members,me,other,named,kid,kids,owner,refs,openThoughts,thoughts,draft,land} from './views.js';
+import {st,VIEWS,nav,pics,members,me,other,named,kid,kids,owner,refs,openThoughts,thoughts,draft,NOT,land} from './views.js';
 import * as Fo from './forms.js';
 import {show,close,fv} from './forms.js';
 import * as Ex from './extra.js';
@@ -14,6 +14,9 @@ import * as Tb from './toolbox.js';
 import * as Es from './essen.js';
 import * as Kr from './krank.js';
 import * as N from './nacht.js';
+import * as Bk from './beikost.js';
+import * as Fk from './flecken.js';
+import * as Zt from './zeit.js';
 import {fsClose} from './flows.js';
 import {lock as lockUp,unlock,findGiro,give,bundle,take,noteText,noteTake,shrink,ics,url64,base,ios,alone} from './sync.js';
 import {phase} from './scene.js';
@@ -79,7 +82,7 @@ const epOk=(k,r,weg)=>{const b=Es.mitAngebot(k,r);if(!b)return toast('Steht im P
 
 /* ---------- Aktionen ---------- */
 const A={
- tab:i=>{go(()=>{st.tab=i;st.more=false});try{localStorage.fk_tab=i}catch{}scrollTo(0,0)},gosub:i=>{if(i==='einkauf:essen')return A.essen();const[t,k]=i.split(':');if($('fs').open)fsClose();go(()=>{st.tab=t;st.sub[t]=k;st.more=false})},close,fsclose:()=>{if(Fl.F?.n==='talk'&&Fl.F.i>=5)Fl.talkSave();if(Fl.F?.n==='setup'&&Fl.F.i>0)setConf({setup:1});fsClose();draw()},
+ tab:i=>{go(()=>{st.tab=i;st.more=false});try{localStorage.fk_tab=i}catch{}scrollTo(0,0)},gosub:i=>{if(i==='einkauf:essen')return A.essen();const[t,k]=i.split(':');if($('fs').open)fsClose();go(()=>{st.tab=t;st.sub[t]=k;st.more=false});if(k==='frei')setTimeout(()=>$('frei')?.scrollIntoView({block:'start'}),120);else if(t==='kind'&&k==='krank')scrollTo(0,0)},close,fsclose:()=>{if(Fl.F?.n==='talk'&&Fl.F.i>=5)Fl.talkSave();if(Fl.F?.n==='setup'&&Fl.F.i>0)setConf({setup:1});fsClose();draw()},
  more:()=>{st.more=!st.more;draw()},settings:()=>Fo.setForm(),setup:()=>Fl.setup(0),setupgo:i=>Fl.setup(+i),
  setupsave:async i=>{i=+i;const g=k=>$(k)?.value.trim()||'';
   if(i===1){const a=g('f_a'),b=g('f_b');if(!a)return toast('Wie heißt du?');rename([a,b].filter(Boolean));await setDev({me:a})}
@@ -129,10 +132,19 @@ const A={
  edel:k=>{const weg=Es.raus(k);if($('sh').open)close();epNeu(k,'');toast('Rausgenommen',weg)},emove:k=>Es.schieben(k),emoveto:d=>{const k=Fo.sheet.id,weg=Es.verschiebe(k,d);close();if(Es.offenIst('rezept'))Es.zurueck('plan');else Es.neu();toast(`Verschoben auf ${d===today()?'heute':D(d).toLocaleDateString('de-DE',{weekday:'long'})}`,weg)},
  edopp:k=>{const drin=S.essen[k]?.in,weg=Es.doppelt(k);Es.neu();toast(drin?'Morgen gibt es den Rest. Die Mengen auf der Einkaufsliste bitte verdoppeln.':'Die Mengen reichen jetzt für zwei Tage',weg)},
  ewho:k=>{const L=['',...members(),...(members().length>1?['beide']:[])],e=S.essen[k];patch('essen',k,{who:L[(L.indexOf(e.who||'')+1)%L.length]});Es.neu()},
- ekocht:k=>{const e=Es.eintrag(k),o=S.essen[k];if(e.ok){put('log',e.ok,null);patch('essen',k,{ok:''});return Es.neu()}const l=log(`Gekocht: ${e.n}`,'haus',e.who);patch('essen',k,{ok:l});Es.neu();toast('Gekocht. Das leuchtet am Baum.',()=>{put('log',l,null);put('essen',k,o);Es.neu()})},
+ ekocht:k=>{const e=Es.eintrag(k),o=S.essen[k];if(e.ok){put('log',e.ok,null);patch('essen',k,{ok:''});return Es.neu()}const l=log(`Gekocht: ${e.n}`,'haus',e.who);patch('essen',k,{ok:l});Es.neu();const un=()=>{put('log',l,null);put('essen',k,o);Es.neu()},neuF=e.w==='b'?Bk.pruefe(e.r?.z||e.z).neu:[];if(neuF.length)toast(`${neuF.join(', ')}: neu für ${Es.kind().name}. Ins Logbuch?`,()=>{Bk.lerne(Bk.drin(e.r?.z||e.z));Es.neu();toast('Steht im Logbuch')},'Ja');else toast('Gekocht. Das leuchtet am Baum.',un)},
  efill:i=>Es.fuellForm(i),eff:x=>Es.fuellWahl(x),eshop:()=>{if(!Es.einkaufen())toast('Alle Zutaten stehen schon auf der Liste')},eday:d=>Es.korbTag(d),ezshop:()=>Es.rezeptEinkauf(),eein:id=>Es.einplanen(id),eein2:x=>Es.einWahl(x),
  enew:k=>Es.form('',k?{n:S.essen[k]?.n||'',w:Es.eintrag(k)?.w,plan:k}:{}),eedit:id=>Es.eigene(id),ergone:id=>{const o=S.gerichte[id];put('gerichte',id,null);if($('sh').open)close();if($('fs').open)Es.zurueck(Es.aktuell().von==='liste'?'liste':'plan');toast('Gelöscht',()=>{put('gerichte',id,o);Es.neu()})},
  eteil:id=>shareText(Es.rezText(id)),esend:()=>{const t=Es.planText();t?shareText(t):toast('Noch steht nichts im Plan')},epaste:async()=>{let t='';try{t=await navigator.clipboard.readText()}catch{}if(t.trim()&&$('r_ein')){Es.einlesen(t)||toast('Darin steckt kein Rezept')}else if($('r_ein')){$('r_ein').focus();toast('Halte das Feld gedrückt und tippe auf Einsetzen')}},
+ efrost:i=>{const k=Es.stelle(),o=S.frost[i],weg=Es.setze(k,Es.frostEintrag(i));close();epNeu(k,o.r);Bk.fachNeu();toast('Steht im Plan, die Portion ist reserviert',weg)},
+ // Beikost und Gefrierfach
+ logbuch:()=>{if($('sh').open)close();if(!Bk.logbuch())A.kid()},kost:f=>{if(S.kost[`${Es.kind().id}:${f}`])return Bk.blatt(f);const weg=Bk.lerne([f]);buzz();Bk.logNeu();toast(`${Bk.name(f)} steht im Logbuch`,weg)},kostplan:()=>{const L=Bk.ausPlan(),weg=Bk.lerne(L);Bk.logNeu();toast(L.length===1?`${Bk.name(L[0][0])} eingetragen`:`${L.length} eingetragen`,weg)},kostweg:f=>{const weg=Bk.weg(f);close();Bk.logNeu();toast('Entfernt',weg)},
+ gefrierfach:()=>{if($('sh').open)close();Bk.fach()},frostneu:i=>Bk.frostForm(i),frostrez:i=>{const r=Es.rez(i);Bk.frostForm('',{n:r.n,w:r.w,r:i,p:Math.max(1,Es.aktuell().p||r.p||1)})},frostn:x=>{const[i,n]=x.split('|'),r=Bk.mehr(i,+n);if(!r)return;buzz();Bk.fachNeu();if(r.leer)toast(`${r.n} ist aufgebraucht`,r.weg)},frostweg:i=>{const o=S.frost[i];put('frost',i,null);close();Bk.fachNeu();toast('Gelöscht',()=>{put('frost',i,o);Bk.fachNeu()})},frostplan:i=>Es.frostPlan(i),
+ // Flecken
+ flecken:()=>{if($('sh').open)close();Fk.offenFl()&&$('fs').open?Fk.flecken():Fk.flecken(null)},fleckw:()=>Fk.mit(Tb.auswahl()),fleck:i=>Fk.fleck(i,undefined),flteil:t=>Fk.fleck(undefined,t),
+ // Zeit
+ zehn:()=>Zt.zehn(),zset:x=>Zt.setz(x),znext:()=>Zt.naechste(),zpause:()=>Zt.pause(),zdur:x=>Zt.eigeneDauer(x),zok:x=>{const[k,id]=x.split('|');close();if(k==='f')return A.stepf(id);const e=S.items[id];e&&stepsOf(e)[e.step||0]?A.stepi(id):A.done(id)},
+ frei:()=>Zt.form(),freim:n=>Zt.minuten(n),freija:i=>{const o=S.items[i];Zt.form({w:o.who,d:o.date,m:120,i:'i'+i})},freinein:i=>{const o=S.items[i];put('frei','i'+i,{w:o.who,d:o.date,m:0,t:''});toast('Schade. Holt sie bald nach.',()=>A.freiplan(o.who),'Neu planen')},freiplan:w=>{const n=w||me();Fo.itemForm('',{title:`Freie Zeit für ${n}`,cat:'wir',who:n,date:plus(today(),1),time:'19:30'})},freilog:()=>Zt.verlauf(),freiweg:i=>{const o=S.frei[i];put('frei',i,null);Zt.verlauf();toast('Gelöscht',()=>{put('frei',i,o);if(Fo.sheet?.kind==='freilog')Zt.verlauf()})},
  // Kind
  kid:()=>Fo.kidForm(''),openkid:i=>Fo.kidForm(i),pickkid:i=>{st.kid=i;draw()},delk:id=>{const o=S.kinder[id];put('kinder',id,null);close();toast('Gelöscht',()=>put('kinder',id,o))},
  size:i=>{st.size[kid().id]=+i;draw()},minus:c=>cnt(c,-1),plusc:c=>cnt(c,1),buy:()=>{const k=kid(),z=curSize(k),w=k.kleid?.[z]||{},ids=addShop(SET.map(([c,n,t])=>({t:`${n} Größe ${z}`,q:t-(+w[c]||0)})).filter(x=>x.q>0).map(x=>({...x,q:x.q+' Stück'})),'kleid');toast(ids.length?`${ids.length} Sachen auf der Einkaufsliste`:'Steht schon auf der Liste',ids.length?()=>ids.forEach(i=>put('einkauf',i,null)):null)},
@@ -172,7 +184,7 @@ const A={
  wipe:async()=>{const e=$('wipe');if(!e.dataset.sure){e.dataset.sure=1;e.textContent='Wirklich alles löschen? Noch einmal tippen';return}await store.wipe();close();st.kid='';toast('Alle Daten sind gelöscht')}
 };
 function rename(n){const old=members();if(JSON.stringify(old)===JSON.stringify(n))return;const M=Object.fromEntries(old.map((o,i)=>[o,n[i]||'']).filter(([a,b])=>a!==b)),r=w=>w in M?M[w]:w;setConf({members:n});
- for(const c of['items','hut','log','gabe'])for(const d of all(c)){const k=c==='items'?'who':'w';if(d[k]in M){const v=r(d[k]);v||c!=='hut'?patch(c,d.id,{[k]:v}):put(c,d.id,null)}}for(const k of all('kinder')){const ez=(k.ez||[]).map(e=>({...e,who:r(e.who)||e.who}));if(JSON.stringify(ez)!==JSON.stringify(k.ez||[]))patch('kinder',k.id,{ez})}if(dev().me in M)setDev({me:r(dev().me)||n[0]})}
+ for(const c of['items','hut','log','gabe','frei'])for(const d of all(c)){const k=c==='items'?'who':'w';if(d[k]in M){const v=r(d[k]);v||c!=='hut'?patch(c,d.id,{[k]:v}):put(c,d.id,null)}}for(const k of all('kinder')){const ez=(k.ez||[]).map(e=>({...e,who:r(e.who)||e.who}));if(JSON.stringify(ez)!==JSON.stringify(k.ez||[]))patch('kinder',k.id,{ez})}if(dev().me in M)setDev({me:r(dev().me)||n[0]})}
 function saveFest(keep){const v=fv(),s=Fo.sheet,id=s.id||nid(),o=S.feste[s.id]||{};if(!v.name.trim())return false;if(!AUTO.includes(v.occ)&&!v.date){toast('Bitte noch ein Datum wählen.');return false}put('feste',id,{...o,name:v.name.trim(),occ:v.occ,date:AUTO.includes(v.occ)?'':v.date,noyear:v.noyear,rel:v.rel,budget:num(v.budget)||'',likes:v.likes});if(!keep){if(!s.id){Fo.festForm(id);toast('Gespeichert. Jetzt Ideen sammeln.')}else close()}return true}
 
 $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo.sheet;if(!s)return;const{id,kind}=s;
@@ -197,6 +209,10 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='erez'){const i=Es.speichere(v,id),auf=$('fs').open;if(!i)return;close();if(auf&&Es.offenIst('rezept')&&Es.aktuell().id===id)Es.neu();else Es.rezept(i);toast(id?'Gespeichert':'Gemerkt')}
  if(kind==='eshop'){const r=Es.aufListe();close();Es.neu();toast(`${r.n===1?'Eine Sache steht':r.n+' Sachen stehen'} auf der Einkaufsliste`,()=>A.gosub('einkauf:liste'),'Ansehen')}
  if(kind==='efill'){const r=Es.fuelle();close();Es.neu();toast(`${r.n===1?'Ein Vorschlag':r.n+' Vorschläge'} eingetragen`,r.weg)}
+ if(kind==='kost'){Bk.speichere(id,v);close();Bk.logNeu();if(v.ko_r==='nein')return toast('Gerichte damit schlägt der Plan nicht mehr vor');toast('Gespeichert')}
+ if(kind==='frost'){const i=Bk.frostSpeichere(id,v);if(!i)return;close();Bk.fachNeu();toast(id?'Gespeichert':'Liegt im Gefrierfach',id||Bk.fachOffen()?null:()=>A.gefrierfach(),'Ansehen')}
+ if(kind==='frei'){const n=id||nid(),o=S.frei[n];put('frei',n,{w:v.fw,d:isD(v.fd)?v.fd:today(),m:+v.fm_m||60,t:v.ft.trim()});close();toast('Schön. Das zählt.',()=>put('frei',n,o||null))}
+ if(kind==='eein'&&Es.stand()?.fr){const k=Es.stelle(),i=Es.stand().fr,weg=Es.setze(k,Es.frostEintrag(i));close();Bk.fachNeu();return toast('Steht im Plan, die Portion ist reserviert',()=>{weg();Bk.fachNeu()})}
  if(kind==='eein'){const k=Es.stelle(),r=Es.rez(id),weg=Es.setze(k,Es.ausRezept(id,Es.aktuell().id===id?Es.aktuell().p:0));close();epOk(k,r,weg)}
  if(kind==='bre'){setConf({sb:num(v.sb),bre:num(v.bre)});close()}
  if(kind==='packname'){const n=nid();put('pack',n,{n:v.t.trim(),l:[]});close();Fl.pack(n)}
@@ -214,6 +230,7 @@ $('sh').addEventListener('close',()=>{if(Fo.sheet&&!$('sh').open)close();draw()}
 $('sh').addEventListener('click',e=>{if(e.target===$('sh'))close()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){from=b.classList.contains('tick')?b.getBoundingClientRect():null;A[b.dataset.a](b.dataset.id)}else if(!b&&e.target.closest('header.big'))Fl.wald()});
 document.addEventListener('submit',e=>{if(e.target.id==='nf'){e.preventDefault();const t=$('nice').value.trim();if(t){const n=nid();put('momente',n,{d:today(),t,first:'',kid:kid()?.id||'',pic:''});toast('Gemerkt. Schlaf gut.',()=>Fo.momentForm(n),'Foto dazu')}}
+ if(e.target.id==='kf'){e.preventDefault();const f=Bk.eigenes($('kn').value);if(f){Bk.logNeu();toast(`${Bk.name(f)} steht im Logbuch`)}}
  if(e.target.id==='pf'){e.preventDefault();const v=$('pn').value,id=Fl.F?.id;if(v.trim()&&S.pack[id]){patch('pack',id,{l:[...S.pack[id].l,...v.split(',').map(t=>({t:t.trim(),ok:false})).filter(i=>i.t)]});Fl.pack(id);$('fs').scrollTop=1e6;$('pn').focus()}}
  if(e.target.id==='ef'){e.preventDefault();const v=$('neu').value;$('neu').value=draft.neu='';addShop(shopParse(v));requestAnimationFrame(()=>requestAnimationFrame(()=>$('neu')?.focus()))}});
 document.addEventListener('input',e=>{if(e.target.id==='rq')Es.suche(e.target.value);if(e.target.id==='neu')draft.neu=e.target.value;if(e.target.id==='q'){st.q=e.target.value;draw()}});
@@ -223,13 +240,13 @@ document.addEventListener('paste',e=>{if(e.target.id!=='neu')return;const t=e.cl
 try{const t=localStorage.fk_tab;if(VIEWS[t])st.tab=t==='geschenke'?'planen':t}catch{}
 store.rules(Object.keys(CAT),OCC,Object.keys(REP));
 listen(()=>draw(),k=>{$('msg').hidden=false;$('msg').textContent=k==='blocked'?'Bitte schließ andere Fenster dieser App.':'Speichern hat nicht geklappt. Bitte App neu öffnen.'});
-const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht()};
+const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht(),'#zehn':()=>A.zehn()};
 // Nachts auf Wunsch gleich dunkel. Wer die App nur kurz verlässt, behält, was offen war.
 const vonSelbst=()=>dev().nacht&&N.stunde()&&N.klein().length&&!$('sh').open&&!$('fs').open&&N.nacht();let weg=0;
 nav();
 load().then(()=>{store.purge();tidy();$('msg').hidden=true;render();if(!conf().setup&&!all('items').length&&!kids().length&&!(/iPhone|iPad|Android/.test(navigator.userAgent)&&!alone()))Fl.setup(0);else if(jump[location.hash]){const h=location.hash;history.replaceState(null,'',location.pathname);jump[h]()}else vonSelbst();gc()}).catch(()=>{$('msg').textContent='Der Speicher lässt sich nicht öffnen. Im privaten Modus kann die App nichts behalten.';render()});
 // Vergangene Termine mit Uhrzeit räumen sich selbst auf
-function tidy(){const T=today();for(const o of all('items')){if(o.cal&&!o.done&&o.date<T&&!o.repeat){patch('items',o.id,{done:true,doneAt:o.date,by:''});continue}if(o.done||!o.time||!o.date||o.date>=T||!['termin','wir'].includes(o.cat))continue;if(o.repeat){let d,i=0;const n=+o.repeat.slice(1),k=o.repeat[0];do{i++;d=k==='d'?plus(o.date,n*i):k==='w'?plus(o.date,7*n*i):mon(o.date,n*i)}while(d<T);patch('items',o.id,{date:d})}else patch('items',o.id,{done:true,doneAt:o.date,by:''})}}
+function tidy(){const T=today();for(const o of all('frost'))if(Bk.bestand(o.id).da<1)put('frost',o.id,null);for(const o of all('items')){if(o.cal&&!o.done&&o.date<T&&!o.repeat){patch('items',o.id,{done:true,doneAt:o.date,by:''});continue}if(o.done||!o.time||!o.date||o.date>=T||!['termin','wir'].includes(o.cat))continue;if(o.repeat){let d,i=0;const n=+o.repeat.slice(1),k=o.repeat[0];do{i++;d=k==='d'?plus(o.date,n*i):k==='w'?plus(o.date,7*n*i):mon(o.date,n*i)}while(d<T);patch('items',o.id,{date:d})}else patch('items',o.id,{done:true,doneAt:o.date,by:''})}}
 async function gc(){try{const used=new Set();all('momente').forEach(m=>m.pic&&used.add(m.pic));all('items').forEach(i=>(i.pics||[]).forEach(p=>used.add(p)));all('gerichte').forEach(g=>g.pic&&used.add(g.pic));const d=await new Promise((ok,no)=>{const q=indexedDB.open('familienkram');q.onsuccess=()=>ok(q.result);q.onerror=no}),t=d.transaction('photos').objectStore('photos').getAllKeys();t.onsuccess=()=>{for(const k of t.result)if(!used.has(k)&&parseInt(k.slice(1,9),36)<Date.now()-14*864e5)photoDel(k);d.close()}}catch{}}
 let lock=null;async function awake(){const w=document.visibilityState==='visible'&&(Es.offenIst('rezept')||st.tab==='einkauf'&&!$('fs').open&&all('einkauf').some(i=>!i.done));if(w&&!lock)try{lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}catch{lock=null}if(!w&&lock){lock.release();lock=null}}setInterval(awake,2500);
 setInterval(()=>{if(document.visibilityState==='visible'&&!Fo.sheet&&!Fl.F&&document.querySelector('.baby,.live,.nu'))draw()},30000);

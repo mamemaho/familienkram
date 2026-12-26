@@ -7,6 +7,7 @@ import {show,hd} from './forms.js';
 import {tags,sleeps,hm,span,her,IC,daySum} from './tag.js';
 import {frisch,abText,wann,um,temp,krank,bildchen,ratKarte} from './krank.js';
 import {eintrag} from './essen.js';
+import {text as kostText} from './beikost.js';
 const H=36e5,R=document.documentElement,X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 export const klein=()=>kids().filter(k=>k.birth<=today()&&months(k.birth,today())<48);
 export const stunde=()=>{const h=now().getHours();return h>=21||h<6};
@@ -32,7 +33,7 @@ const MB=[['bf','Morgens',10],['bm','Mittags',14],['bn','Nachmittags',17],['ba',
 const block=k=>{const s=stand(k.id),n=+now(),T=today(),l=[],z=t=>`${wann(t)} Uhr (${her(t)})`,a=krank(k.id),t=temp(k.id),M=frisch(k.id,48),sum=daySum(s.L,T);
  if(s.e)l.push('Gegessen: '+z(s.e));if(s.w)l.push('Gewickelt: '+z(s.w));if(s.schlaf)l.push(`Schläft seit ${wann(s.schlaf)} Uhr`);else if(s.wach)l.push(`Wach seit ${wann(s.wach)} Uhr`);if(sum)l.push('Heute bisher: '+sum);
  const g=[];if(a)g.push(`Krank seit ${fmt(a.from,dm)}`);if(t&&n-t.t<48*H)g.push(`Temperatur: ${t.v} °C, ${z(t.t)}`);for(const m of M)g.push(`${m.n}${m.last.m?`, ${m.last.m}`:''}: ${z(m.last.t)}${m.ab>n?`, frühestens wieder ab ${wann(m.ab)} Uhr`:''}`);
- return[l,g].filter(x=>x.length).map(x=>x.join('\n')).join('\n\n')};
+ const v=kostText(k.id);if(v)l.push(v);return[l,g].filter(x=>x.length).map(x=>x.join('\n')).join('\n\n')};
 export function karte(k){const n=k.not||{};return NOT.filter(x=>n[x[0]]).map(([key,l])=>`${key==='tel0'&&named()?members()[0]:key==='tel1'&&named()&&members()[1]?members()[1]:l}: ${n[key]}`).join('\n')}
 const wen=()=>{const K=kids().filter(k=>{const n=+now();return k.birth<=today()&&(tags(k.id).at(-1)?.t>n-30*H||krank(k.id)||frisch(k.id,48).length||temp(k.id)?.t>n-48*H)});return K.length?K:[kid()].filter(Boolean)};
 export function uebergabeText(fremd){const T=today(),h=now().getHours(),jetzt=now().toTimeString().slice(0,5),K=wen(),B=K.map(k=>[k,block(k)]),o=[`${list(K.map(k=>k.name))}, Stand ${hm(+now())} Uhr`];

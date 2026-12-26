@@ -23,6 +23,9 @@ Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschir
 | `js/toolbox.js` | Toolbox: Wäsche-Guide zum Antippen, gemerkte Etiketten |
 | `js/waesche.js` | Pflegezeichen, ihre Bedeutung, Auswertung und Bilder |
 | `js/krank.js` | Fieber und Medikamente: Einträge, Abstände, Kurve, Hinweise für die Praxis |
+| `js/beikost.js` | Beikost-Logbuch und Gefrierfach, mit dem Essensplan verbunden |
+| `js/flecken.js` | Flecken-Hilfe, richtet sich nach gemerkten Etiketten |
+| `js/zeit.js` | „Ich habe 10 Minuten“ und Zeit für mich |
 | `js/nacht.js` | Nachtansicht und Übergabe |
 | `js/tag.js` | Essen, Wickeln, Schlafen mit Tagesstreifen |
 | `js/content.js` | Inhalte: Vorsorge, Vorschläge, Zuständigkeiten, Geschenkideen |
@@ -37,7 +40,7 @@ Sicherungs- und Abgleichdateien enthalten persönliche Daten und gehören nicht 
 
 ## Quellen der Inhalte
 
-U-Untersuchungen: Kinder-Richtlinie des G-BA. Zahnvorsorge: Früherkennungsrichtlinie des G-BA. Impfungen: STIKO 2026. Beikost und Grundbreie: Netzwerk Gesund ins Leben, Verbraucherzentrale, zum Aufbewahren KKH. Nüsse und Honig: BfR, Berufsverband der Kinder- und Jugendärzte. Die übrigen Rezepte sind eigene. Fieber: Elternleitlinie zum Umgang mit Fieber bei Kindern und Jugendlichen (DGKJ, 2025). Die App nennt keine Dosis und rechnet nur mit Abständen, die ihr selbst eintragt. Fristen: BEEG, TzBfG, VVG, Deutsche Rentenversicherung, Finanzverwaltung NRW. Pflegezeichen: GINETEX und ISO 3758:2023, Waschprogramme und Waschmittel: Forum Waschen, IKW, Stiftung Warentest, Umweltbundesamt. Stand Dezember 2026, ohne Gewähr. Die App ersetzt keine ärztliche, rechtliche oder steuerliche Beratung.
+U-Untersuchungen: Kinder-Richtlinie des G-BA. Zahnvorsorge: Früherkennungsrichtlinie des G-BA. Impfungen: STIKO 2026. Beikost und Grundbreie: Netzwerk Gesund ins Leben, Verbraucherzentrale, zum Aufbewahren KKH. Nüsse und Honig: BfR, Berufsverband der Kinder- und Jugendärzte. Die übrigen Rezepte sind eigene. Fieber: Elternleitlinie zum Umgang mit Fieber bei Kindern und Jugendlichen (DGKJ, 2025). Die App nennt keine Dosis und rechnet nur mit Abständen, die ihr selbst eintragt. Fristen: BEEG, TzBfG, VVG, Deutsche Rentenversicherung, Finanzverwaltung NRW. Allergievorbeugung: S3-Leitlinie Allergieprävention (2022). Einfrieren: Öko-Test, Landeszentrum für Ernährung Baden-Württemberg. Flecken: IKW, Verbraucherzentrale Hamburg. Pflegezeichen: GINETEX und ISO 3758:2023, Waschprogramme und Waschmittel: Forum Waschen, IKW, Stiftung Warentest, Umweltbundesamt. Stand Dezember 2026, ohne Gewähr. Die App ersetzt keine ärztliche, rechtliche oder steuerliche Beratung.
 
 ## Fremde Bestandteile
 
