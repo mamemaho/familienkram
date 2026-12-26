@@ -31,7 +31,7 @@ export async function give(name,data){const f=data instanceof Blob?new File([dat
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
 const toB64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
 export async function bundle(photos){const o={app:'familienkram',v:2,at:new Date().toISOString(),docs:dump()};if(photos){o.photos={};const ids=new Set();for(const m of Object.values(S.momente))m.pic&&ids.add(m.pic);for(const i of Object.values(S.items))(i.pics||[]).forEach(p=>ids.add(p));for(const id of ids){const b=await photoGet(id).catch(()=>null);if(b)o.photos[id]=await toB64(b)}}return JSON.stringify(o)}
-export async function take(text){const j=JSON.parse(text);let r;if(j.v===2&&j.docs)r=await merge(j.docs);else if(j.items||j.einkauf||j.kinder)r=await merge(old2docs(j));else throw new Error('fremd');
+export async function take(text){const j=JSON.parse(text);let r;if(j.v===2&&j.docs)r=await merge(j.docs,!j.from);else if(j.items||j.einkauf||j.kinder)r=await merge(old2docs(j),true);else throw new Error('fremd');
  for(const[id,d]of Object.entries(j.photos||{})){const m=/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(d);if(/^\w+$/.test(id)&&m&&!await photoGet(id))await photoPut(id,new Blob([un64(m[2])],{type:m[1]}))}
  if(j.from){await setDev({sync:today()});}return{...r,from:j.from}}
 export const noteText=async()=>`Familienkram-Sicherung vom ${new Date().toLocaleDateString('de-DE')}\nFAMILIENKRAM2:${b64(await pack({v:2,docs:dump()}))}:ENDE`;

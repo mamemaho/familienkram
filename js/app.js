@@ -1,6 +1,6 @@
 // Start und Aktionen
 import {$,esc,today,now,plus,mon,diff,isD,fmt,dm,eur,num,nid,D,week,monday,holi} from './util.js';
-import {stepsOf,PACK,EVERY,CAT,GS,REP,OCC,AUTO,ONCE,PLAN,SET,sizeAt,GR,grp,shopParse,parse,nextOcc,FIRST} from './content.js';
+import {SHOP,stepsOf,PACK,EVERY,CAT,GS,REP,OCC,AUTO,ONCE,PLAN,SET,sizeAt,GR,grp,shopParse,parse,nextOcc,FIRST} from './content.js';
 import * as store from './store.js';
 import {S,all,conf,dev,put,patch,setConf,setDev,listen,load,backed,photoPut,photoDel,photoGet} from './store.js';
 import * as V from './views.js';
@@ -39,8 +39,8 @@ const planItem=ref=>{const i=ref.lastIndexOf(':'),k=ref.slice(0,i),c=S.kinder[k]
 const base0={note:'',date:'',time:'',step:0,who:'',repeat:'',amount:0,supply:0,ref:''};
 
 /* ---------- Einkauf ---------- */
-function addShop(l,g){const ids=[],fr={...conf().freq};for(const{t,q}of l){const ex=all('einkauf').find(i=>i.t.toLowerCase()===t.toLowerCase());if(ex&&!ex.done){if(q&&q!==ex.q)patch('einkauf',ex.id,{q});continue}const id=ex?ex.id:nid();if(!ex)ids.push(id);put('einkauf',id,{t,q:q||'',g:g||ex?.g||grp(t),done:false,at:Date.now()});if(!g)fr[t]=(fr[t]||0)+1}
- if(!g&&l.length)setConf({freq:Object.fromEntries(Object.entries(fr).sort((a,b)=>b[1]-a[1]).slice(0,60))});return ids}
+function addShop(l,g){const ids=[],fr={...(S.conf.freq?.f||conf().freq)};for(const{t,q}of l){const ex=all('einkauf').find(i=>i.t.toLowerCase()===t.toLowerCase());if(ex&&!ex.done){if(q&&q!==ex.q)patch('einkauf',ex.id,{q});continue}const id=ex?ex.id:nid();if(!ex)ids.push(id);put('einkauf',id,{t,q:q||'',g:g||ex?.g||grp(t),done:false,at:Date.now()});if(!g)fr[t]=(fr[t]||0)+1}
+ if(!g&&l.length)put('conf','freq',{f:Object.fromEntries(Object.entries(fr).sort((a,b)=>b[1]-a[1]).slice(0,60))});return ids}
 const shareText=async(t,url)=>{try{if(navigator.share){await navigator.share(url?{title:'Familienkram',text:t,url}:{text:t});return true}}catch(e){if(e.name==='AbortError')return false}return copy(url||t)};
 const copy=t=>navigator.clipboard.writeText(t).then(()=>(toast('Kopiert'),true)).catch(()=>(toast('Kopieren ging hier nicht.'),false));
 
@@ -95,7 +95,7 @@ const A={
  billall:()=>{const l=all('items').filter(i=>!i.done&&i.cat==='geld'&&i.step===1);l.forEach(o=>put('items',o.id,{...o,step:2,date:plus(today(),28)}));const g=log(`${l.length} Rechnungen eingereicht`,'geld',owner('rechnungen'));toast(`${l.length} eingereicht. Prüfen am ${fmt(plus(today(),28),dm)}`,()=>{l.forEach(o=>put('items',o.id,o));put('log',g,null)})},breform:()=>Fo.breForm(),
  cal:n=>{st.cal+=+n;draw()},day:d=>{st.sel=d;draw()},
  // Vorausgedacht
- take:k=>{if(Fo.sheet?.kind==='idee')close();const t=openThoughts().find(x=>x.k===k)||thoughts(today(),plus(today(),400)).find(x=>x.k===k);if(!t)return;const T=today(),id=nid(),d=t.best&&t.best>=T?t.best:diff(t.due,T)>45?plus(T,14):t.due<T?plus(T,7):t.due,w=t.who||owner(CAT[t.cat].h||'');put('items',id,{...base0,title:t.t,cat:t.cat,date:d,note:t.w,who:members().includes(w)?w:'',ref:'v:'+k,created:T});put('voraus',k,{s:'taken'});toast(`Eingetragen für ${fmt(d,dm)}`,()=>{put('items',id,null);put('voraus',k,null)})},
+ take:k=>{if(Fo.sheet?.kind==='idee')close();const t=openThoughts().find(x=>x.k===k)||thoughts(today(),plus(today(),400)).find(x=>x.k===k);if(!t)return;const T=today(),id=nid(),d=t.best&&t.best>=T?t.best:diff(t.due,T)>45?plus(T,14):t.due<T?plus(T,7):t.due,w=t.who||owner(CAT[t.cat].h||'');put('items',id,{...base0,title:t.t,cat:t.cat,date:d,note:t.w,who:members().includes(w)?w:'',ref:'v:'+k,created:T});put('voraus',k,{s:'taken'});const sh=SHOP[k.split(':')[0]],e=sh?addShop(sh.map(x=>({t:x,q:''})),'baby'):[];toast(`Eingetragen für ${fmt(d,dm)}${e.length?`, ${e.length} Sachen stehen auf der Einkaufsliste`:''}`,()=>{put('items',id,null);put('voraus',k,null);e.forEach(i=>put('einkauf',i,null))})},
  later:k=>{if(Fo.sheet?.kind==='idee')close();put('voraus',k,{s:'later',until:plus(today(),10)});toast('Kommt in zehn Tagen wieder',()=>put('voraus',k,null))},nope:k=>{if(Fo.sheet?.kind==='idee')close();put('voraus',k,{s:'no'});toast('Wird nicht mehr vorgeschlagen',()=>put('voraus',k,null))},
  // Feste
  delf:id=>{const o=S.feste[id];put('feste',id,null);close();toast('Gelöscht',()=>put('feste',id,o))},
@@ -181,8 +181,9 @@ document.addEventListener('paste',e=>{if(e.target.id!=='neu')return;const t=e.cl
 try{const t=localStorage.fk_tab;if(VIEWS[t])st.tab=t==='geschenke'?'planen':t}catch{}
 store.rules(Object.keys(CAT),OCC,Object.keys(REP));
 listen(()=>draw(),k=>{$('msg').hidden=false;$('msg').textContent=k==='blocked'?'Bitte schließ andere Fenster dieser App.':'Speichern hat nicht geklappt. Bitte App neu öffnen.'});
+const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen()};
 nav();
-load().then(()=>{store.purge();tidy();$('msg').hidden=true;render();if(!conf().setup&&!all('items').length&&!kids().length&&!(/iPhone|iPad|Android/.test(navigator.userAgent)&&!alone()))Fl.setup(0);gc()}).catch(()=>{$('msg').textContent='Der Speicher lässt sich nicht öffnen. Im privaten Modus kann die App nichts behalten.';render()});
+load().then(()=>{store.purge();tidy();$('msg').hidden=true;render();if(!conf().setup&&!all('items').length&&!kids().length&&!(/iPhone|iPad|Android/.test(navigator.userAgent)&&!alone()))Fl.setup(0);else if(jump[location.hash]){const h=location.hash;history.replaceState(null,'',location.pathname);jump[h]()}gc()}).catch(()=>{$('msg').textContent='Der Speicher lässt sich nicht öffnen. Im privaten Modus kann die App nichts behalten.';render()});
 // Vergangene Termine mit Uhrzeit räumen sich selbst auf
 function tidy(){const T=today();for(const o of all('items')){if(o.done||!o.time||!o.date||o.date>=T||!['termin','wir'].includes(o.cat))continue;if(o.repeat){let d,i=0;const n=+o.repeat.slice(1),k=o.repeat[0];do{i++;d=k==='d'?plus(o.date,n*i):k==='w'?plus(o.date,7*n*i):mon(o.date,n*i)}while(d<T);patch('items',o.id,{date:d})}else patch('items',o.id,{done:true,doneAt:o.date,by:''})}}
 async function gc(){try{const used=new Set();all('momente').forEach(m=>m.pic&&used.add(m.pic));all('items').forEach(i=>(i.pics||[]).forEach(p=>used.add(p)));const d=await new Promise((ok,no)=>{const q=indexedDB.open('familienkram');q.onsuccess=()=>ok(q.result);q.onerror=no}),t=d.transaction('photos').objectStore('photos').getAllKeys();t.onsuccess=()=>{for(const k of t.result)if(!used.has(k)&&parseInt(k.slice(1,9),36)<Date.now()-14*864e5)photoDel(k);d.close()}}catch{}}

@@ -9,6 +9,9 @@ export const listen=(f,g)=>{onchange=f;onfail=g||onfail};
 export const conf=()=>S.conf.main||{}, dev=()=>S.conf.device||{};
 export const all=c=>Object.entries(S[c]).map(([id,d])=>({...d,id}));
 const local=k=>k==='conf/device';
+// Kind und Einstellungen führen je Feld einen Zeitstempel (fu), damit zwei Handys verschiedene Angaben gleichzeitig ändern können
+const FM=k=>k.startsWith('kinder/')||k==='conf/main', same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function fields(a,b){const o={...a},fu={...a.fu};for(const f of new Set([...Object.keys(a),...Object.keys(b)])){if(f==='u'||f==='fu')continue;const x=a.fu?.[f]??(f in a?a.u:0),y=b.fu?.[f]??(f in b?b.u:0);if(y>x){if(f in b)o[f]=b[f];else delete o[f];fu[f]=y}else if(x)fu[f]=x}o.fu=fu;o.u=Math.max(a.u,b.u);return o}
 
 function open(){return dbp??=new Promise((ok,no)=>{const q=indexedDB.open('familienkram',2);
  q.onupgradeneeded=()=>{const d=q.result;for(const s of['docs','photos','snap'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s)};
@@ -24,7 +27,7 @@ export async function load(){
  await snapshot();return k.length}
 const write=(k,d)=>{chain=chain.then(()=>tx('docs','readwrite',s=>d?s.put(d,k):s.delete(k))).catch(()=>onfail('write'));return chain};
 export const settled=()=>chain;
-export function put(c,id,d,u){const k=c+'/'+id;let n;if(d){n=JSON.parse(JSON.stringify(d));delete n.id;delete n.x;n.u=u||Date.now()}else n=RAW[k]?{x:1,u:u||Date.now()}:null;
+export function put(c,id,d,u){const k=c+'/'+id;let n;if(d){n=JSON.parse(JSON.stringify(d));delete n.id;delete n.x;n.u=u||Date.now();if(FM(k)){const p=RAW[k]&&!RAW[k].x?RAW[k]:{};n.fu={...p.fu};for(const f of new Set([...Object.keys(n),...Object.keys(p)]))if(f!=='u'&&f!=='fu'&&!same(n[f],p[f]))n.fu[f]=n.u}}else n=RAW[k]?{x:1,u:u||Date.now()}:null;
  if(n)RAW[k]=n;else delete RAW[k];index(k,n);if(c!=='conf')mark(1);onchange(c);return write(k,n)}
 export const patch=(c,id,p)=>put(c,id,{...S[c][id],...p});
 export const setConf=p=>put('conf','main',{...conf(),...p}), setDev=p=>put('conf','device',{...dev(),...p});
@@ -61,11 +64,13 @@ export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1
  if(c==='essen'){if(!isD(id))return null;str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}
  if(c==='gerichte'){str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}
  if(c==='pack'){str(o,['n']);o.l=(Array.isArray(o.l)?o.l:[]).filter(i=>i&&i.t).map(i=>({t:String(i.t).slice(0,120),ok:!!i.ok}))}
- if(c==='conf'){if(id!=='main')return null;if(Array.isArray(o.members))o.members=o.members.map(String).slice(0,6);else delete o.members}
- o.u=+o.u||1;return o}
-export async function merge(docs){await snapshot('vor dem Abgleich');let n=0,d=0;for(const[k,v]of Object.entries(docs||{})){if(local(k))continue;const i=k.indexOf('/'),c=k.slice(0,i),id=k.slice(i+1),o=clean(c,id,v);if(!o)continue;const h=RAW[k];if(h&&h.u>=o.u)continue;if(!h&&o.x)continue;
+ if(c==='conf'){if(id==='freq'){const f={};for(const[k,v]of Object.entries(o.f||{}))if(typeof k==='string'&&+v)f[k.slice(0,80)]=+v;return{f,u:+o.u||1}}if(id!=='main')return null;if(Array.isArray(o.members))o.members=o.members.map(String).slice(0,6);else delete o.members}
+ if(o.fu&&typeof o.fu==='object')o.fu=Object.fromEntries(Object.entries(o.fu).map(([k,v])=>[k,+v||1]));else delete o.fu;o.u=+o.u||1;return o}
+// revive: eine Sicherung holt Gelöschtes zurück und löscht selbst nichts, ein Abgleich übernimmt immer das Neuere
+export async function merge(docs,revive){await snapshot(revive?'vor dem Einspielen':'vor dem Abgleich');let n=0,d=0;for(const[k,v]of Object.entries(docs||{})){if(local(k))continue;const i=k.indexOf('/'),c=k.slice(0,i),id=k.slice(i+1),o=clean(c,id,v);if(!o)continue;const h=RAW[k];if(revive){if(o.x)continue;if(h?.x||!h)o.u=Date.now()}if(h&&!h.x&&!o.x&&FM(k)){const m=fields(h,o);if(same({...m,fu:0,u:0},{...h,fu:0,u:0}))continue;n++;RAW[k]=m;index(k,m);write(k,m);continue}
+  if(h&&h.u>=o.u)continue;if(!h&&o.x)continue;
   if(o.x){d++;RAW[k]=o;index(k,o);write(k,o)}else{n++;RAW[k]=o;index(k,o);write(k,o)}}mark(1);onchange();await settled();return{n,d}}
 // Sicherungen der ersten Version: {items:{…},feste:{…}}
-export const old2docs=j=>{const o={};for(const c of['items','feste','kinder','einkauf','conf'])for(const[id,x]of Object.entries(j[c]||{}))o[c+'/'+id]={...x,u:Date.now()};return o};
+export const old2docs=j=>{const o={};for(const c of['items','feste','kinder','einkauf','conf'])for(const[id,x]of Object.entries(j[c]||{}))o[c+'/'+id]={...x,u:1};return o};
 export async function wipe(){for(const k of Object.keys(RAW)){delete RAW[k]}for(const c of COLS)S[c]={};await tx('docs','readwrite',s=>s.clear());await tx('photos','readwrite',s=>s.clear());await tx('snap','readwrite',s=>s.clear());onchange()}
 export const purge=()=>{const min=Date.now()-200*864e5;for(const[k,d]of Object.entries(RAW))if(d.x&&d.u<min){delete RAW[k];write(k,null)}};

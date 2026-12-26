@@ -96,6 +96,8 @@ const YEAR=[
  ['fotokal','11-12','12-08','haus','Fotokalender für die Großeltern','Bis Anfang Dezember bestellen, dann kommt er sicher an.'],
  ['ruhe','12-08','12-22','wir','Feiertage absprechen','Wer ist wann wo? Und welcher Tag gehört nur euch?']
 ];
+// Was sich zu einem Vorschlag gleich auf die Einkaufsliste setzen lässt
+export const SHOP={beikost:['Hochstuhl','Weiche Breilöffel','Lätzchen'],zahn:['Babyzahnbürste','Kinderzahnpasta mit Fluorid'],sicher:['Steckdosensicherungen','Türschutzgitter','Kantenschutz'],sonne:['Sonnenhut','Sonnencreme für Kinder'],apo1:['Kochsalz-Nasentropfen','Pflaster'],apo2:['Kochsalz-Nasentropfen','Pflaster'],herbst:['Regenhose','Gummistiefel'],laterne:['Laternenstab','Transparentpapier']};
 export const LINK={rente:'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/261106-kindererziehungszeiten-vaeter.html',ezan:'https://familienportal.de/familienportal/familienleistungen/elternzeit/faq/wann-und-wie-muss-ich-elternzeit-beantragen--124810',beikost:'https://www.verbraucherzentrale.de/wissen/lebensmittel/gesund-ernaehren/beikost-bereit-fuer-den-brei-62024',steuer:'https://www.finanzamt.nrw.de/steuerinfos/weitere-themen/steuererklaerung/abgabepflichten-und-fristen'};
 export function ahead({kids,conf,land,kk,start,end}){ // alle Vorschläge, deren Zeitraum [start,end] berührt
  const out=[],T=today(),y0=+start.slice(0,4),y1=+end.slice(0,4),add=(k,c,t,w,from,due,x={})=>{if(from<=end&&due>=start)out.push({k,cat:c,t,w,from,due,...x})};

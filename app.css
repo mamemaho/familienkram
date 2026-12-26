@@ -87,3 +87,5 @@ input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:
 .tl2{font-weight:700;color:var(--hot);text-decoration:underline;text-underline-offset:3px;padding:4px 0;white-space:nowrap}.chev{width:20px;height:20px}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 .spark{position:fixed;width:14px;height:14px;border-radius:50%;z-index:20;pointer-events:none;box-shadow:0 0 0 6px #ffcb3d40}.mon li button{display:inline;text-align:start;line-height:1.35;padding-block:3px}header.big{cursor:pointer}
+select{-webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23907a9a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center/20px;padding-right:38px;text-overflow:ellipsis}
+header.big #sub{max-width:none}
