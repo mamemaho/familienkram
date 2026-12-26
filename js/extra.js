@@ -7,12 +7,14 @@ import {icsRead} from './sync.js';
 import {TAGN,hm,tags,daySum,strip} from './tag.js';
 import {plan} from './waesche.js';
 import {schraenke} from './toolbox.js';
+import {eintrag,amTag,suchtreffer} from './essen.js';
+import {MAHL,ks,kd} from './rezepte.js';
 import {hd,show,opt} from './forms.js';
 const X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 const flat=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
 const line=(a,t,s)=>`<li class="row" style="grid-template-columns:minmax(0,1fr) auto">${a?`<button type="button" class="main" data-a="found" data-id="${esc(a)}">`:'<div class="main">'}<b>${esc(t)}</b><small>${esc(s.filter(Boolean).join(' · '))}</small>${a?'</button>':'</div>'}<span></span></li>`;
 
-export function results(q){const W=flat(q).split(/\s+/).filter(Boolean),T=today();if(!W.length)return'<p class="soft">Findet Termine, Rechnungen, Notizen, Geschenkideen, Momente, Fundorte und alles, was schon erledigt ist.</p>';
+export function results(q){const W=flat(q).split(/\s+/).filter(Boolean),T=today();if(!W.length)return'<p class="soft">Findet Termine, Rechnungen, Rezepte, Notizen, Geschenkideen, Momente, Fundorte und alles, was schon erledigt ist.</p>';
  const hit=(...x)=>{const h=flat(x.flat().join(' '));return W.every(w=>h.includes(w))},G=[],add=(t,l)=>l.length&&G.push([t,l]);
  add('Offen',all('items').filter(i=>!i.done&&hit(i.title,i.note,i.who,CAT[i.cat]?.n,i.giro?.name,i.giro?.ref)).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1).map(i=>line('openi|'+i.id,i.title,[i.date?fmt(i.date):'ohne Datum',i.time&&i.time+' Uhr',i.who])));
  add('Wo liegt was?',all('wo').filter(w=>hit(w.t,w.o)).map(w=>line('wo|'+w.id,w.t,[w.o])));
@@ -21,8 +23,9 @@ export function results(q){const W=flat(q).split(/\s+/).filter(Boolean),T=today(
  add('Momente',all('momente').filter(m=>hit(m.t,m.first)).sort((a,b)=>a.d<b.d?1:-1).map(m=>line('openm|'+m.id,m.first||m.t,[fmt(m.d,dm)+' '+m.d.slice(0,4),m.first&&m.t])));
  add('Fragen für den Arzt',all('fragen').filter(f=>hit(f.t,f.a)).map(f=>line('frage|'+f.id,f.t,[f.a||'noch offen'])));
  add('Einkaufsliste',all('einkauf').filter(e=>!e.done&&hit(e.t)).map(e=>line('gosub|einkauf:liste',e.t,[e.q||'steht auf der Liste'])));
- add('Essen',Object.entries(S.essen).filter(([d,e])=>d>=plus(T,-60)&&e.n&&hit(e.n,e.z||[])).sort((a,b)=>a[0]<b[0]?1:-1).map(([d,e])=>line('gosub|einkauf:essen',e.n,[fmt(d)])));
- add('Toolbox',[...(hit('Wäsche-Guide Toolbox Pflegesymbole Waschsymbole Wäschezeichen Etikett waschen Waschmaschine Trockner bügeln bleichen Reinigung')?[line('waesche|','Wäsche-Guide',['Zeichen vom Etikett antippen'])]:[]),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
+ add('Essensplan',Object.keys(S.essen).filter(k=>kd(k)>=plus(T,-60)).map(eintrag).filter(e=>e&&hit(e.n,e.r?.z||e.z||[])).sort((a,b)=>a.key<b.key?1:-1).map(e=>line('eopen|'+e.key,e.n,[fmt(kd(e.key)),MAHL[ks(e.key)][1]])));
+ add('Rezepte',suchtreffer(hit).map(r=>line('erezept|'+r.id,r.n,[r.w==='b'?'fürs Baby':'',r.t?r.t+' Min.':''])));
+ add('Toolbox',[...(hit('Essensplan Wochenplan Toolbox Essen planen Mahlzeiten kochen')?[line('essen|','Essensplan',['Woche für euch und fürs Baby'])]:[]),...(hit('Wäsche-Guide Toolbox Pflegesymbole Waschsymbole Wäschezeichen Etikett waschen Waschmaschine Trockner bügeln bleichen Reinigung')?[line('waesche|','Wäsche-Guide',['Zeichen vom Etikett antippen'])]:[]),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
  add('Schon geschafft',all('log').filter(l=>hit(l.t,l.w==='beide'?'gemeinsam':l.w)).sort((a,b)=>a.d<b.d?1:-1).slice(0,30).map(l=>line('',l.t,[fmt(l.d,dm)+' '+l.d.slice(0,4),l.w==='beide'?'gemeinsam':l.w])));
  return G.length?G.map(([t,l])=>`<h3 style="margin:20px 2px 8px">${esc(t)}</h3><ul class="rows">${l.slice(0,30).join('')}</ul>`).join(''):`<p>Nichts zu „${esc(q)}“ gefunden.</p><p class="soft">Oft hilft ein kürzeres Wort.</p>`}
 export function suche(){show('suche','',`${hd('Suchen')}<input id="sq" type="search" aria-label="Alles durchsuchen" placeholder="Rezept, Oma, Geburtsurkunde" enterkeyhint="search"><div id="sr" aria-live="polite">${results('')}</div>`);$('sq').focus()}
@@ -37,7 +40,7 @@ export function schwer(){const{must,soft}=hard(),T=today(),o=named()&&other(),da
  <h3 style="margin:20px 2px 8px">Das bleibt</h3>${must.length?li(must):'<p class="soft">Kein fester Termin und kein Medikament. Heute darf alles liegen bleiben.</p>'}
  ${soft.length?`<h3 style="margin:20px 2px 8px">Das kann warten</h3>${li(soft)}<label>Verschieben auf<select id="ziel">${opt(to,to[1][0])}</select></label><div class="bar"><button class="btn go">${soft.length===1?'Verschieben':`Alle ${soft.length} verschieben`}</button></div>`:''}
  <h3 style="margin:24px 2px 8px">Hilfe holen</h3><div class="bar">${X('hardask',o?`${esc(o)} um Hilfe bitten`:'Um Hilfe bitten')}${kids().length&&!ill?X('hardsick','Kind ist krank'):''}</div>
- ${S.essen[T]?.n?'':`<h3 style="margin:24px 2px 8px">Zum Essen reicht</h3><p>${FIX[Math.floor(now()/864e5)%FIX.length]}.</p>`}
+ ${amTag(T).length?'':`<h3 style="margin:24px 2px 8px">Zum Essen reicht</h3><p>${FIX[Math.floor(now()/864e5)%FIX.length]}.</p>`}
  ${lit?'':`<div class="bar" style="margin-top:22px">${X('hardlight','Durchgehalten, ein Licht an den Baum')}</div>`}`)}
 
 /* ---------- Müllkalender, Kita, Verein ---------- */

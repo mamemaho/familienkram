@@ -1,7 +1,7 @@
 // Speicher auf dem Gerät: IndexedDB. Jeder Eintrag trägt den Zeitpunkt der letzten Änderung (u),
 // Gelöschtes bleibt als Marke (x) erhalten, damit zwei Handys sich einigen können.
 import {today,isD,plus} from './util.js';
-export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','pack','tag','etikett','conf'];
+export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','pack','tag','etikett','merk','conf'];
 export const S=Object.fromEntries(COLS.map(c=>[c,{}]));
 const RAW={}; // alle Dokumente samt Löschmarken: 'items/abc' -> {...}
 let dbp,onchange=()=>{},onfail=()=>{},chain=Promise.resolve();
@@ -50,8 +50,8 @@ export async function snapBack(key){const t=await tx('snap','readonly',s=>s.get(
  for(const k of new Set([...Object.keys(old),...Object.keys(RAW)])){if(local(k))continue;const a=old[k],b=RAW[k],i=k.indexOf('/');if(JSON.stringify(a)===JSON.stringify(b))continue;n++;put(k.slice(0,i),k.slice(i+1),a&&!a.x?a:null,u)}return n}
 
 /* Ausgabe und Zusammenführen */
-export function dump(days=0){const o={},min=days?Date.now()-days*864e5:0,T=today();for(const[k,d]of Object.entries(RAW)){if(local(k))continue;if(days&&d.x&&d.u<min)continue;if(days&&k.startsWith('items/')&&d.done&&d.u<min)continue;if(days&&k.startsWith('log/')&&d.d<plus(T,-days))continue;if(days&&k.startsWith('tag/')&&(d.t||d.u)<Date.now()-4*864e5)continue;o[k]=d}return o}
-const str=(o,l)=>l.forEach(k=>o[k]=o[k]==null?'':String(o[k]).slice(0,4000)),dt=(o,l)=>l.forEach(k=>{if(!isD(o[k]))o[k]=''});
+export function dump(days=0){const o={},min=days?Date.now()-days*864e5:0,T=today();for(const[k,d]of Object.entries(RAW)){if(local(k))continue;if(days&&d.x&&d.u<min)continue;if(days&&k.startsWith('items/')&&d.done&&d.u<min)continue;if(days&&k.startsWith('log/')&&d.d<plus(T,-days))continue;if(days&&k.startsWith('essen/')&&k.slice(6,16)<plus(T,-21))continue;if(days&&k.startsWith('tag/')&&(d.t||d.u)<Date.now()-4*864e5)continue;o[k]=d}return o}
+const str=(o,l)=>l.forEach(k=>o[k]=o[k]==null?'':String(o[k]).slice(0,4000)),dt=(o,l)=>l.forEach(k=>{if(!isD(o[k]))o[k]=''}),lines=(a,n,m)=>(Array.isArray(a)?a:[]).filter(x=>x!=null&&typeof x!=='object').map(x=>String(x).slice(0,m)).slice(0,n);
 let CATS=[],OCCS=[],REPS=[];export const rules=(a,b,c)=>{CATS=a;OCCS=b;REPS=c};
 export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1,90}$/.test(id)||!x||typeof x!=='object'||Array.isArray(x))return null;const o={...x};if(o.x)return{x:1,u:+o.u||1};
  if(c==='items'){if(!CATS.includes(o.cat))return null;str(o,['title','note','who','time','repeat','ref','payer','by','kid']);if(!/^(kv|beihilfe|beide|job|steuer|nein)?$/.test(o.payer))o.payer='';dt(o,['date','doneAt','last']);if(!REPS.includes(o.repeat))o.repeat='';if(!/^\d\d:\d\d$/.test(o.time))o.time='';o.amount=+o.amount||0;o.supply=+o.supply||0;o.step=+o.step||0;o.done=!!o.done;o.pics=(Array.isArray(o.pics)?o.pics:[]).map(String).filter(p=>/^\w+$/.test(p));if(o.giro&&typeof o.giro==='object')o.giro=Object.fromEntries(['name','iban','ref'].map(k=>[k,String(o.giro[k]??'').slice(0,140)]));else delete o.giro;if(o.cal)o.cal=1;else delete o.cal}
@@ -63,8 +63,10 @@ export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1
  if(c==='tag'){str(o,['kid','k']);o.t=+o.t||0;if(!/^[ewsa]$/.test(o.k)||!o.t)return null}
  if(c==='etikett'){str(o,['n','f']);o.s=(Array.isArray(o.s)?o.s:[]).map(String).filter(i=>/^[a-z][a-z0-9]{1,4}$/.test(i)).slice(0,30);if(!o.n||!o.s.length)return null;o.n=o.n.slice(0,60);if(!/^(weiss|bunt|dunkel)?$/.test(o.f))o.f='';o.wo=o.wo?1:0}
  if(c==='fragen'){str(o,['t','a','kid'])}if(c==='wo'){str(o,['t','o'])}
- if(c==='essen'){if(!isD(id))return null;str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}
- if(c==='gerichte'){str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}
+ // Ein Eintrag je Tag und Mahlzeit. Das Abendessen heißt nur wie der Tag, so stammt es aus der ersten Fassung.
+ if(c==='essen'){if(!isD(id.slice(0,10))||!/^(\.(f|m|bf|bm|bn|ba))?$/.test(id.slice(10)))return null;str(o,['n','r','who','ok','q']);if(!o.n)return null;o.n=o.n.slice(0,120);o.z=lines(o.z,40,120);if(!/^[\w]{0,40}$/.test(o.r))o.r='';if(!/^\w{0,40}$/.test(o.ok))o.ok='';if(!/^(rest|mit)?$/.test(o.q))o.q='';o.p=Math.min(60,Math.max(0,+o.p||0));o.in=!!o.in}
+ if(c==='gerichte'){str(o,['n','w','url','pic','note']);o.n=o.n.slice(0,80);if(!o.n)return null;o.z=lines(o.z,60,200);o.s=lines(o.s,60,1200);if(o.w!=='b')o.w='e';if(!/^https?:\/\/\S+$/i.test(o.url))o.url='';if(!/^\w*$/.test(o.pic))o.pic='';for(const k of['t','p','ab'])o[k]=Math.min(999,Math.max(0,Math.round(+o[k]||0)))}
+ if(c==='merk'){o.f=o.f?1:0;o.no=o.no?1:0;if(!o.f&&!o.no)return null}
  if(c==='pack'){str(o,['n']);o.l=(Array.isArray(o.l)?o.l:[]).filter(i=>i&&i.t).map(i=>({t:String(i.t).slice(0,120),ok:!!i.ok}))}
  if(c==='conf'){if(id==='freq'){const f={};for(const[k,v]of Object.entries(o.f||{}))if(typeof k==='string'&&+v)f[k.slice(0,80)]=+v;return{f,u:+o.u||1}}if(id!=='main')return null;if(Array.isArray(o.members))o.members=o.members.map(String).slice(0,6);else delete o.members}
  if(o.fu&&typeof o.fu==='object')o.fu=Object.fromEntries(Object.entries(o.fu).map(([k,v])=>[k,+v||1]));else delete o.fu;o.u=+o.u||1;return o}
@@ -75,4 +77,4 @@ export async function merge(docs,revive){await snapshot(revive?'vor dem Einspiel
 // Sicherungen der ersten Version: {items:{…},feste:{…}}
 export const old2docs=j=>{const o={};for(const c of['items','feste','kinder','einkauf','conf'])for(const[id,x]of Object.entries(j[c]||{}))o[c+'/'+id]={...x,u:1};return o};
 export async function wipe(){for(const k of Object.keys(RAW)){delete RAW[k]}for(const c of COLS)S[c]={};await tx('docs','readwrite',s=>s.clear());await tx('photos','readwrite',s=>s.clear());await tx('snap','readwrite',s=>s.clear());onchange()}
-export const purge=()=>{const min=Date.now()-200*864e5;for(const[k,d]of Object.entries(RAW))if((d.x&&d.u<min)||(k.startsWith('tag/')&&(d.t||d.u)<Date.now()-21*864e5)){delete RAW[k];index(k,null);write(k,null)}};
+export const purge=()=>{const min=Date.now()-200*864e5,alt=plus(today(),-200);for(const[k,d]of Object.entries(RAW))if((d.x&&d.u<min)||(k.startsWith('essen/')&&k.slice(6,16)<alt)||(k.startsWith('tag/')&&(d.t||d.u)<Date.now()-21*864e5)){delete RAW[k];index(k,null);write(k,null)}};

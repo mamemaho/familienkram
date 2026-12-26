@@ -40,6 +40,16 @@
    ]
   },
   {
+   "name": "Essensplan",
+   "url": "./#essen",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
    "name": "Einkaufsliste",
    "url": "./#einkauf",
    "icons": [

@@ -13,14 +13,17 @@ Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschir
 | Datei | Aufgabe |
 |---|---|
 | `js/app.js` | Start und alle Aktionen |
-| `js/views.js` | die fünf Reiter |
+| `js/views.js` | die sechs Reiter |
 | `js/flows.js` | geführte Abläufe: Einrichten, Wochengespräch, Hüte, Wald, Abgleich, Karte |
 | `js/forms.js` | Eingabeblätter |
 | `js/extra.js` | Suche, schwere Tage, Kalenderdateien einlesen, Verlauf des Babytags |
+| `js/essen.js` | Essensplan: Woche, Rezeptbuch, Einkauf der Zutaten |
+| `js/rezepte.js` | mitgelieferte Rezepte, Zutaten lesen und zusammenzählen, Rezepttexte sortieren, Woche füllen |
+| `js/teller.js` | gezeichnete Gerichte und der gedeckte Tisch |
 | `js/toolbox.js` | Toolbox: Wäsche-Guide zum Antippen, gemerkte Etiketten |
 | `js/waesche.js` | Pflegezeichen, ihre Bedeutung, Auswertung und Bilder |
 | `js/tag.js` | Essen, Wickeln, Schlafen mit Tagesstreifen |
-| `js/content.js` | Inhalte: Vorsorge, Vorschläge, Zuständigkeiten, Gerichte, Geschenkideen |
+| `js/content.js` | Inhalte: Vorsorge, Vorschläge, Zuständigkeiten, Geschenkideen |
 | `js/scene.js` | gezeichnete Szene und Baum |
 | `js/store.js` | Speicher, Zwischenstände, Zusammenführen |
 | `js/sync.js` | QR-Abgleich, Dateien, Kalender, GiroCode |
@@ -32,7 +35,7 @@ Sicherungs- und Abgleichdateien enthalten persönliche Daten und gehören nicht 
 
 ## Quellen der Inhalte
 
-U-Untersuchungen: Kinder-Richtlinie des G-BA. Zahnvorsorge: Früherkennungsrichtlinie des G-BA. Impfungen: STIKO 2026. Beikost: Netzwerk Gesund ins Leben. Fristen: BEEG, TzBfG, VVG, Deutsche Rentenversicherung, Finanzverwaltung NRW. Pflegezeichen: GINETEX und ISO 3758:2023, Waschprogramme und Waschmittel: Forum Waschen, IKW, Stiftung Warentest, Umweltbundesamt. Stand Dezember 2026, ohne Gewähr. Die App ersetzt keine ärztliche, rechtliche oder steuerliche Beratung.
+U-Untersuchungen: Kinder-Richtlinie des G-BA. Zahnvorsorge: Früherkennungsrichtlinie des G-BA. Impfungen: STIKO 2026. Beikost und Grundbreie: Netzwerk Gesund ins Leben, Verbraucherzentrale, zum Aufbewahren KKH. Nüsse und Honig: BfR, Berufsverband der Kinder- und Jugendärzte. Die übrigen Rezepte sind eigene. Fristen: BEEG, TzBfG, VVG, Deutsche Rentenversicherung, Finanzverwaltung NRW. Pflegezeichen: GINETEX und ISO 3758:2023, Waschprogramme und Waschmittel: Forum Waschen, IKW, Stiftung Warentest, Umweltbundesamt. Stand Dezember 2026, ohne Gewähr. Die App ersetzt keine ärztliche, rechtliche oder steuerliche Beratung.
 
 ## Fremde Bestandteile
 

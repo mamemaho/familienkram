@@ -1,10 +1,11 @@
 // Ansichten: jede Funktion liefert HTML für ihren Reiter
 import {$,esc,icon,D,iso,today,now,plus,mon,diff,isD,fmt,dm,long,rel,eur,eur0,monday,week,months,pl,list,holi,LAND,I} from './util.js';
-import {stepsOf,CAT,GS,PLAN,SIZE,SET,sizeAt,ahead,HUT,HUTS,GR,FREQ,GIFT,KK,nextOcc,ageOn,ONCE,FIRST,DOCS,DISH,PACK,TAKE,LINK} from './content.js';
+import {stepsOf,CAT,GS,PLAN,SIZE,SET,sizeAt,ahead,HUT,HUTS,GR,FREQ,GIFT,KK,nextOcc,ageOn,ONCE,FIRST,DOCS,PACK,TAKE,LINK} from './content.js';
 import {S,all,conf,dev,dirty,photoUrl} from './store.js';
 import {babyCard,tags} from './tag.js';
 import {plan,bild} from './waesche.js';
 import {schraenke} from './toolbox.js';
+import {heuteKarte,einkaufKarte,kachelBild} from './essen.js';
 import {scene,sky,skyTop,phase,season,SPOT,LIGHT,MAX,mini,WHO,ANY} from './scene.js';
 
 export const st={tab:'heute',sub:{planen:'kal',einkauf:'liste',kind:'uebersicht'},cat:'alle',who:'',sel:'',cal:0,done:false,more:false,kid:'',size:{},q:'',pop:-1};
@@ -56,7 +57,7 @@ function shops(){const T=today(),z=d=>holi(d,land())||(D(d).getDay()===0?'Sonnta
  if(holi(T,land())){let d=T;while(z(d))d=plus(d,1);return`Heute ist ${holi(T,land())}. Die Läden öffnen wieder am ${nm(d)}.`}
  const run=[];let d=plus(T,1);while(z(d)){run.push(d);d=plus(d,1)}if(run.some(x=>holi(x,land())))return`Ab morgen haben die Läden ${run.length===1?'einen Tag':run.length+' Tage'} zu (${list([...new Set(run.map(x=>z(x)))])}). Heute noch einkaufen?`;
  for(let i=2;i<6;i++){const x=plus(T,i),n=holi(x,land());if(n)return`${nm(x)} ist Feiertag: ${n}.`}return''}
-const more=k=>{const r=k.split(':')[0],b={ezan:0,eztz:2,kita:5}[r];return(b!=null?` <button type="button" class="tl2" data-a="brief" data-id="${b}">Vorlage</button>`:'')+(LINK[r]?` <a class="tl2" href="${LINK[r]}" target="_blank" rel="noopener">Mehr dazu</a>`:'')};
+const more=k=>{const r=k.split(':')[0],b={ezan:0,eztz:2,kita:5}[r];return(b!=null?` <button type="button" class="tl2" data-a="brief" data-id="${b}">Vorlage</button>`:'')+(r==='beikost'?' <button type="button" class="tl2" data-a="essen" data-id="b">Breirezepte</button>':'')+(LINK[r]?` <a class="tl2" href="${LINK[r]}" target="_blank" rel="noopener">Mehr dazu</a>`:'')};
 export const thinkCard=t=>`<div class="card"><div class="hd2">${ic(t.cat)}<h3>${esc(t.t)}${t.who?` (${esc(t.who)})`:''}</h3></div><p>${esc(t.w)}${more(t.k)}</p><div class="bar">${btn('take','Übernehmen',t.k,'dk')}${btn('later','Später',t.k,'wh')}${xb('nope','x','Nicht nötig',t.k)}</div></div>`;
 export function thinkCards(){const T=today(),o=[];
  for(const p of planOpen())o.push({due:p.tol||p.e,h:`<div class="card"><div class="hd2">${ic('kind')}<h3>${esc(p.t)}${p.kid?` für ${esc(p.kid.name)}`:''}</h3></div><p>${p.u?`Zeitraum bis ${fmt(p.e,dm)}, spätestens ${fmt(p.tol,dm)}.`:`Empfohlen ab ${fmt(p.s,dm)}.`} ${p.z?'Beim Zahnarzt':'In der Kinderarztpraxis'} früh anrufen.</p><div class="bar">${btn('planadd','Merken',p.id,'dk')}${btn('openp','Termin steht',p.id,'wh')}${xb('plandone','check','Schon erledigt',p.id)}</div></div>`});
@@ -86,7 +87,7 @@ function heute(){const T=today(),E=entries().filter(e=>e.k==='i'),m=me(),due=E.f
  o+=`<h2>${n?n>3?'Drei Dinge reichen':'Heute dran':'Heute ist nichts fällig'}</h2>`+(n?rows(st.more?mine:mine.slice(0,3)):`<div class="card mint"><p style="margin:0">${E.length?'Alles Wichtige ist erledigt oder verteilt. Genieß die Luft.':'Tippe auf das Plus und schreib, was dir im Kopf herumgeht.'}</p></div>`);
  const eve=now().getHours()>=17||now().getHours()<4,soft=mine.filter(e=>!e.time);if(n)o+=`<div class="bar">${n>3?btn('more',st.more?'Weniger zeigen':n-3===1?'Noch eine Sache':`Noch ${n-3} Sachen`,'','sm'):''}${eve&&soft.length?btn('enough','Genug für heute','','sm'):btn('schwer','Heute geht wenig','','sm')}</div>`;
  if(eve&&kids().length&&!all('momente').some(x=>x.d===T))o+=`<div class="card peach" style="margin-top:12px"><h3>Was war heute schön?</h3><form id="nf" class="two" style="grid-template-columns:1fr auto;margin-top:10px" autocomplete="off"><input id="nice" maxlength="300" aria-label="Was war heute schön?" placeholder="Ein Satz genügt"><button class="btn dk">Merken</button></form></div>`;
- if(!nacht)o+=bc;
+ if(!nacht)o+=bc;o+=heuteKarte();
  if(theirs.length)o+=`<h2 class="sp" style="justify-content:flex-start">${av(theirs[0].who)} ${esc(new Set(theirs.map(t=>t.who)).size===1?theirs[0].who+' kümmert sich':'Andere kümmern sich')}</h2>`+rows(theirs);
  if(s)o+=`<button class="info" data-a="tab" data-id="einkauf">${icon('cart')}<span>${esc(s)}</span></button>`;
  o+=specials(T)+firsts();
@@ -161,12 +162,10 @@ function packen(){const P=all('pack').sort((a,b)=>b.u-a.u);return`${P.length?`<u
 /* ---------- Einkauf ---------- */
 export const draft={neu:''};
 function einkauf(){const L=all('einkauf').sort((a,b)=>a.at-b.at),o=L.filter(i=>!i.done);head('Einkauf',o.length?`${pl(o.length,'Sache fehlt','Sachen fehlen')}`:'Nichts auf der Liste',false,'einkauf');
- return`<div class="seg">${[['liste','Liste'],['essen','Was essen wir?']].map(([k,n])=>`<button class="${st.sub.einkauf===k?'on':''}" data-a="gosub" data-id="einkauf:${k}">${n}</button>`).join('')}</div>`+(st.sub.einkauf==='essen'?essen():liste(L,o))}
+ return einkaufKarte()+liste(L,o)}
 function liste(L,o){const d=L.filter(i=>i.done),li=i=>`<li class="row ${i.done?'isdone':''}"><button class="tick ${i.done?'on':''}" style="--c:var(--einkauf)" data-a="shop" data-id="${esc(i.id)}" aria-label="${esc(i.t)} ${i.done?'zurück auf die Liste':'im Wagen'}"></button><button class="main" data-a="shop" data-id="${esc(i.id)}"><b>${esc(i.t)}</b>${i.q?`<small>${esc(i.q)}</small>`:''}</button><button class="more" data-a="shopedit" data-id="${esc(i.id)}" aria-label="${esc(i.t)} bearbeiten">${icon('more')}</button></li>`;
  const on=new Set(o.map(i=>i.t.toLowerCase())),fr=[...Object.entries(S.conf.freq?.f||conf().freq||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),...FREQ].filter((x,i,a)=>a.findIndex(y=>y.toLowerCase()===x.toLowerCase())===i&&!on.has(x.toLowerCase())).slice(0,14);
  return`<form id="ef" autocomplete="off"><input id="neu" maxlength="400" enterkeyhint="done" aria-label="Was fehlt?" placeholder="Milch, 2 kg Äpfel, Windeln" value="${esc(draft.neu)}"><button class="btn go">Dazu</button></form><div id="ek"><div class="chips" data-keep="freq" aria-label="Oft gekauft">${fr.map(f=>`<button data-a="shopadd" data-id="${esc(f)}">${esc(f)}</button>`).join('')}</div>${o.length?'':`<div class="card mint"><p style="margin:0">Alles da. Tippe oben auf das, was ausgeht.</p></div>`}${GR.map(g=>{const l=o.filter(i=>(GR.some(x=>x[0]===i.g)?i.g:'rest')===g[0]);return l.length?`<h3>${g[1]}</h3><ul class="rows">${l.map(li).join('')}</ul>`:''}).join('')}${d.length?`<h3>Im Wagen</h3><ul class="rows">${d.map(li).join('')}</ul><div class="bar">${btn('shopclear','Einkauf fertig','','go')}</div>`:''}${o.length?`<div class="bar">${btn('shopshare','Liste verschicken')}</div>`:''}</div>`}
-function essen(){const T=today(),R=Array.from({length:7},(_,i)=>plus(T,i)),pl2=R.filter(d=>S.essen[d]?.n),miss=pl2.filter(d=>S.essen[d].z?.length&&!S.essen[d].in);
- return`<ul class="rows" style="margin-top:12px">${R.map((d,i)=>{const e=S.essen[d];return`<li class="meal"><b>${i?D(d).toLocaleDateString('de-DE',{weekday:'short'}).replace('.',''):'Heute'}<small>${+d.slice(8)}.${+d.slice(5,7)}.</small></b><button class="main" data-a="meal" data-id="${d}"><b class="${e?.n?'':'no'}">${e?.n?esc(e.n):'Noch offen'}</b>${e?.z?.length?`<small>${esc(e.in?'Zutaten stehen auf der Liste':e.z.slice(0,4).join(', ')+(e.z.length>4?' …':''))}</small>`:''}</button><button class="more" data-a="roll" data-id="${d}" aria-label="Anderes Gericht vorschlagen">${icon('dice')}</button></li>`}).join('')}</ul><div class="bar">${pl2.length<7?btn('fill','Woche füllen','',miss.length?'':'go'):''}${miss.length?btn('mealshop',`Zutaten für ${pl(miss.length,'Gericht','Gerichte')} auf die Liste`,'','go'):''}</div><p class="soft" style="margin-top:14px">Ein Vorschlag pro Tag reicht. Tippe auf den Würfel, bis es passt, oder auf den Tag, um selbst etwas einzutragen.</p>`}
 
 /* ---------- Kind ---------- */
 const ageText=(b,T)=>{if(b>T)return`Termin am ${fmt(b,{day:'numeric',month:'long'})}`;const m=months(b,T),d=diff(T,mon(b,m));return m<1?pl(diff(T,b),'Tag','Tage')+' alt':m<24?`${pl(m,'Monat','Monate')}${d>6?` und ${pl(d/7|0,'Woche','Wochen')}`:''} alt`:`${m/12|0} Jahre${m%12?` und ${pl(m%12,'Monat','Monate')}`:''} alt`};
@@ -219,7 +218,7 @@ function zweit(){const T=today(),W=weekLog(),B=balance(),w=S.woche[week(T)];head
 
 /* ---------- Toolbox ---------- */
 function tools(){const L=schraenke();head('Toolbox','Kleine Helfer für zu Hause',false,'tools');
- return`<button class="tool" data-a="waesche"><span class="wpic">${bild({t:40,m:1,ma:true,mittel:'Colorwaschmittel'})}</span><span class="tt"><b>Wäsche-Guide</b><span class="soft">Zeichen vom Etikett antippen, auch mehrere. Die App sagt dir, wie du es wäschst.</span></span></button>${L.length?`<h2>Gemerkte Etiketten</h2><ul class="rows">${L.map(e=>`<li class="row" style="grid-template-columns:minmax(0,1fr) auto"><button class="main" data-a="waesche" data-id="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc(plan(e.s,e).kurz)}</small></button><span class="soft">${icon('right','chev')}</span></li>`).join('')}</ul>`:''}`}
+ return`<div class="tools"><button class="tool" data-a="essen">${kachelBild()}<span class="tt"><b>Essensplan</b><span class="soft">Woche planen für euch und fürs Baby, mit Rezepten</span></span></button><button class="tool" data-a="waesche"><span class="wpic">${bild({t:40,m:1,ma:true,mittel:''})}</span><span class="tt"><b>Wäsche-Guide</b><span class="soft">Zeichen vom Etikett antippen und richtig waschen</span></span></button></div>${L.length?`<h2>Gemerkte Etiketten</h2><ul class="rows">${L.map(e=>`<li class="row" style="grid-template-columns:minmax(0,1fr) auto"><button class="main" data-a="waesche" data-id="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc(plan(e.s,e).kurz)}</small></button><span class="soft">${icon('right','chev')}</span></li>`).join('')}</ul>`:''}`}
 export const VIEWS={heute,planen,einkauf,kind:kindV,zweit,tools};
 export function nav(){$('nav').innerHTML=TABS.map(([k,n,i])=>`<button class="${st.tab===k?'on':''}" data-a="tab" data-id="${k}" ${st.tab===k?'aria-current="page"':''}>${icon(i)}${n}</button>`).join('')}
 export async function pics(root=document){for(const i of root.querySelectorAll('img[data-pic]:not([src])')){const u=await photoUrl(i.dataset.pic);if(u)i.src=u;else i.remove()}}

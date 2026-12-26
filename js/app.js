@@ -11,6 +11,7 @@ import * as Ex from './extra.js';
 import {tags,TAGN,hm,daySum} from './tag.js';
 import * as Fl from './flows.js';
 import * as Tb from './toolbox.js';
+import * as Es from './essen.js';
 import {fsClose} from './flows.js';
 import {lock as lockUp,unlock,findGiro,give,bundle,take,noteText,noteTake,shrink,ics,url64,base,ios,alone} from './sync.js';
 import {phase} from './scene.js';
@@ -68,13 +69,15 @@ let found=[];
 const curSize=k=>st.size[k.id]||sizeAt(V.kid()?((b,t)=>{let m=0;while(mon(b,m+1)<=t)m++;return m})(k.birth,today()):0)[0];
 const cnt=(c,n)=>{const k=kid(),z=curSize(k),w={...k.kleid?.[z]};w[c]=Math.max(0,(+w[c]||0)+n);patch('kinder',k.id,{kleid:{...k.kleid,[z]:w}})};
 const illness=()=>all('krank').find(x=>x.kid===kid().id&&!x.to);
-const pickDish=used=>{const l=Fo.dishes().filter(d=>d[1]&&!used.has(d[0]));return l[Math.random()*l.length|0]||Fo.dishes()[0]};
-const usedDishes=d=>new Set(Array.from({length:21},(_,i)=>S.essen[plus(d,i-10)]?.n).filter(Boolean));
-const setMeal=(d,x)=>put('essen',d,{n:x[0],z:x[1]?x[1].split('|'):[],in:false});
+
+/* ---------- Essensplan ---------- */
+// Nach einer Änderung zeigt das offene Rezept die neue Lage, der Plan ohnehin
+const epNeu=(k,id)=>{if(!Es.offenIst('rezept')||Es.aktuell().k!==k)return Es.neu();id?Es.rezept(id,k):Es.zurueck('plan')};
+const epOk=(k,r,weg)=>{const b=Es.mitAngebot(k,r);if(!b)return toast('Steht im Plan',weg);toast(`Steht im Plan. Isst ${Es.kind().name} mit?`,()=>{const w=Es.setze(b,{n:r.n,r:r.id,q:'mit'});Es.neu();toast(`${Es.kind().name} isst mit. Worauf ihr achtet, steht beim Rezept.`,w)},'Ja')};
 
 /* ---------- Aktionen ---------- */
 const A={
- tab:i=>{go(()=>{st.tab=i;st.more=false});try{localStorage.fk_tab=i}catch{}scrollTo(0,0)},gosub:i=>{const[t,k]=i.split(':');if($('fs').open)fsClose();go(()=>{st.tab=t;st.sub[t]=k;st.more=false})},close,fsclose:()=>{if(Fl.F?.n==='talk'&&Fl.F.i>=5)Fl.talkSave();if(Fl.F?.n==='setup'&&Fl.F.i>0)setConf({setup:1});fsClose();draw()},
+ tab:i=>{go(()=>{st.tab=i;st.more=false});try{localStorage.fk_tab=i}catch{}scrollTo(0,0)},gosub:i=>{if(i==='einkauf:essen')return A.essen();const[t,k]=i.split(':');if($('fs').open)fsClose();go(()=>{st.tab=t;st.sub[t]=k;st.more=false})},close,fsclose:()=>{if(Fl.F?.n==='talk'&&Fl.F.i>=5)Fl.talkSave();if(Fl.F?.n==='setup'&&Fl.F.i>0)setConf({setup:1});fsClose();draw()},
  more:()=>{st.more=!st.more;draw()},settings:()=>Fo.setForm(),setup:()=>Fl.setup(0),setupgo:i=>Fl.setup(+i),
  setupsave:async i=>{i=+i;const g=k=>$(k)?.value.trim()||'';
   if(i===1){const a=g('f_a'),b=g('f_b');if(!a)return toast('Wie heißt du?');rename([a,b].filter(Boolean));await setDev({me:a})}
@@ -114,9 +117,20 @@ const A={
  // Einkauf und Essen
  shop:id=>{const i=S.einkauf[id];i&&patch('einkauf',id,{done:!i.done})},shopadd:t=>addShop([{t,q:''}]),shopedit:id=>Fo.shopForm(id),shopdel:id=>{const o=S.einkauf[id];put('einkauf',id,null);close();toast('Gelöscht',()=>put('einkauf',id,o))},
  shopclear:()=>{const l=all('einkauf').filter(i=>i.done),g=log(`Eingekauft: ${l.length} Sachen`,'haus',owner('einkauf')||me());l.forEach(i=>put('einkauf',i.id,null));toast('Einkauf fertig',()=>{l.forEach(i=>put('einkauf',i.id,i));put('log',g,null)})},shopshare:()=>shareText('Einkaufsliste:\n'+GR.flatMap(g=>all('einkauf').filter(i=>!i.done&&i.g===g[0])).map(i=>`- ${i.t}${i.q?` (${i.q})`:''}`).join('\n')),
- meal:d=>Fo.mealForm(d),dish:n=>{const x=Fo.dishes().find(d=>d[0]===n);setMeal(Fo.sheet.id,x);close()},mealdel:d=>{put('essen',d,null);close()},roll:d=>setMeal(d,pickDish(usedDishes(d))),
- fill:()=>{for(let i=0;i<7;i++){const d=plus(today(),i);if(!S.essen[d]?.n)setMeal(d,pickDish(usedDishes(d)))}toast('Woche gefüllt. Tippe auf den Würfel, wenn etwas nicht passt.')},
- mealshop:()=>{const T=today();let n=0;for(let i=0;i<7;i++){const d=plus(T,i),e=S.essen[d];if(e?.n&&e.z?.length&&!e.in){n+=addShop(shopParse(e.z.join('\n'))).length;patch('essen',d,{in:true})}}toast(`${n} Zutaten auf der Einkaufsliste`,()=>A.gosub('einkauf:liste'),'Ansehen')},
+ // Essensplan
+ essen:w=>{if($('sh').open)close();Es.oeffnen(w)},espur:w=>Es.spur(w),eplan:()=>Es.zurueck('plan'),eliste:()=>Es.zurueck('liste'),erezepte:()=>Es.liste0(),efilter:f=>Es.filter(f),emehr:()=>Es.mehr(),enicht:()=>Es.nicht(),
+ erezept:id=>{if($('sh').open)close();Es.rezept(id)},eopen:k=>Es.auf(k),emerk:id=>{Es.merken(id);buzz()},enie:id=>{const o=S.merk[id];put('merk',id,o?.no?null:{no:1});Es.neu();toast(o?.no?'Wird wieder vorgeschlagen':'Wird nicht mehr vorgeschlagen',()=>{put('merk',id,o||null);Es.neu()})},
+ ep:n=>Es.portion(+n),estep:i=>{Es.schritt(i);buzz()},
+ epick:x=>Es.waehlen(x),eslot:s=>Es.wechsel(s),eset:id=>{const k=Es.stelle(),weg=Es.setze(k,Es.ausRezept(id));close();epNeu(k,id);epOk(k,Es.rez(id),weg)},efrei:t=>{const k=Es.stelle(),weg=Es.setze(k,{n:t,r:'',z:[]});close();epNeu(k,'');toast('Steht im Plan',weg)},
+ emit:m=>{const e=Es.eintrag(m),k=Es.stelle(),weg=Es.setze(k,{n:e.n,r:e.rid,q:'mit'});close();Es.neu();toast(`${e.r.b?'Worauf ihr achtet, steht beim Rezept':'Steht im Plan'}`,weg)},
+ eroll:()=>{const k=Es.stelle(),id=Es.wurf(k);if(!id)return toast('Dafür gibt es gerade keinen Vorschlag.');Es.setze(k,Es.ausRezept(id));Es.nochmal();Es.neu();buzz()},
+ edel:k=>{const weg=Es.raus(k);if($('sh').open)close();epNeu(k,'');toast('Rausgenommen',weg)},emove:k=>Es.schieben(k),emoveto:d=>{const k=Fo.sheet.id,weg=Es.verschiebe(k,d);close();if(Es.offenIst('rezept'))Es.zurueck('plan');else Es.neu();toast(`Verschoben auf ${d===today()?'heute':D(d).toLocaleDateString('de-DE',{weekday:'long'})}`,weg)},
+ edopp:k=>{const drin=S.essen[k]?.in,weg=Es.doppelt(k);Es.neu();toast(drin?'Morgen gibt es den Rest. Die Mengen auf der Einkaufsliste bitte verdoppeln.':'Die Mengen reichen jetzt für zwei Tage',weg)},
+ ewho:k=>{const L=['',...members(),...(members().length>1?['beide']:[])],e=S.essen[k];patch('essen',k,{who:L[(L.indexOf(e.who||'')+1)%L.length]});Es.neu()},
+ ekocht:k=>{const e=Es.eintrag(k),o=S.essen[k];if(e.ok){put('log',e.ok,null);patch('essen',k,{ok:''});return Es.neu()}const l=log(`Gekocht: ${e.n}`,'haus',e.who);patch('essen',k,{ok:l});Es.neu();toast('Gekocht. Das leuchtet am Baum.',()=>{put('log',l,null);put('essen',k,o);Es.neu()})},
+ efill:i=>Es.fuellForm(i),eff:x=>Es.fuellWahl(x),eshop:()=>{if(!Es.einkaufen())toast('Alle Zutaten stehen schon auf der Liste')},eday:d=>Es.korbTag(d),ezshop:()=>Es.rezeptEinkauf(),eein:id=>Es.einplanen(id),eein2:x=>Es.einWahl(x),
+ enew:k=>Es.form('',k?{n:S.essen[k]?.n||'',w:Es.eintrag(k)?.w,plan:k}:{}),eedit:id=>Es.eigene(id),ergone:id=>{const o=S.gerichte[id];put('gerichte',id,null);if($('sh').open)close();if($('fs').open)Es.zurueck(Es.aktuell().von==='liste'?'liste':'plan');toast('Gelöscht',()=>{put('gerichte',id,o);Es.neu()})},
+ eteil:id=>shareText(Es.rezText(id)),esend:()=>{const t=Es.planText();t?shareText(t):toast('Noch steht nichts im Plan')},epaste:async()=>{let t='';try{t=await navigator.clipboard.readText()}catch{}if(t.trim()&&$('r_ein')){Es.einlesen(t)||toast('Darin steckt kein Rezept')}else if($('r_ein')){$('r_ein').focus();toast('Halte das Feld gedrückt und tippe auf Einsetzen')}},
  // Kind
  kid:()=>Fo.kidForm(''),openkid:i=>Fo.kidForm(i),pickkid:i=>{st.kid=i;draw()},delk:id=>{const o=S.kinder[id];put('kinder',id,null);close();toast('Gelöscht',()=>put('kinder',id,o))},
  size:i=>{st.size[kid().id]=+i;draw()},minus:c=>cnt(c,-1),plusc:c=>cnt(c,1),buy:()=>{const k=kid(),z=curSize(k),w=k.kleid?.[z]||{},ids=addShop(SET.map(([c,n,t])=>({t:`${n} Größe ${z}`,q:t-(+w[c]||0)})).filter(x=>x.q>0).map(x=>({...x,q:x.q+' Stück'})),'kleid');toast(ids.length?`${ids.length} Sachen auf der Einkaufsliste`:'Steht schon auf der Liste',ids.length?()=>ids.forEach(i=>put('einkauf',i,null)):null)},
@@ -171,18 +185,22 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='sick'){const i=illness();patch('krank',i.id,{log:[...(i.log||[]),{t:v.tm?+new Date(v.tm):Date.now(),k:id,v:id==='temp'?String(num(v.v)).replace('.',','):v.v.trim(),w:named()?me():''}]});close()}
  if(kind==='not'){patch('kinder',id,{not:Object.fromEntries(NOT.map(([k])=>[k,(v['n_'+k]||'').trim()]))});close();toast('Gespeichert')}
  if(kind==='wo'){put('wo',id||nid(),{t:v.t.trim(),o:v.o.trim()});close()}
- if(kind==='meal'){const z=v.mz.split(/,(?!\d)|\n/).map(x=>x.trim()).filter(Boolean);v.mn.trim()?put('essen',id,{n:v.mn.trim(),z,in:false}):put('essen',id,null);if(v.mk&&v.mn.trim()){const g=all('gerichte').find(x=>x.n===v.mn.trim());put('gerichte',g?.id||nid(),{n:v.mn.trim(),z})}close()}
+ if(kind==='epick'){const q=v.eq.trim();if(!q)return;const w=document.querySelectorAll('#el [data-a="eset"]'),g=[...w].find(b=>b.querySelector('b').textContent.toLowerCase()===q.toLowerCase());g?A.eset(g.dataset.id):A.efrei(q)}
+ if(kind==='erez'){const i=Es.speichere(v,id),auf=$('fs').open;if(!i)return;close();if(auf&&Es.offenIst('rezept')&&Es.aktuell().id===id)Es.neu();else Es.rezept(i);toast(id?'Gespeichert':'Gemerkt')}
+ if(kind==='eshop'){const r=Es.aufListe();close();Es.neu();toast(`${r.n===1?'Eine Sache steht':r.n+' Sachen stehen'} auf der Einkaufsliste`,()=>A.gosub('einkauf:liste'),'Ansehen')}
+ if(kind==='efill'){const r=Es.fuelle();close();Es.neu();toast(`${r.n===1?'Ein Vorschlag':r.n+' Vorschläge'} eingetragen`,r.weg)}
+ if(kind==='eein'){const k=Es.stelle(),r=Es.rez(id),weg=Es.setze(k,Es.ausRezept(id,Es.aktuell().id===id?Es.aktuell().p:0));close();epOk(k,r,weg)}
  if(kind==='bre'){setConf({sb:num(v.sb),bre:num(v.bre)});close()}
  if(kind==='packname'){const n=nid();put('pack',n,{n:v.t.trim(),l:[]});close();Fl.pack(n)}
  if(kind==='extra'){log(v.t.trim(),'haus',v.w);close();if(Fl.F?.n==='wald')Fl.wald(monday(today()))}
  if(kind==='set'){const m=v.mem.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);if(m.length)rename(m);setConf({land:v.land,kk:v.kk,talk:+v.talk});setDev({me:m.includes(v.me)?v.me:m[0]});close();toast('Gespeichert')}});
-$('fm').addEventListener('input',e=>e.target.id==='sq'?($('sr').innerHTML=Ex.results(e.target.value)):Fo.live(e));
-document.addEventListener('change',async e=>{const t=e.target,f=t.files;if(t.dataset.tt){const o=S.tag[t.dataset.tt];if(o&&/^\d\d:\d\d/.test(t.value)){const x=new Date(o.t);x.setHours(+t.value.slice(0,2),+t.value.slice(3,5),0,0);patch('tag',t.dataset.tt,{t:+x})}return}if(!f?.length)return;
+$('fm').addEventListener('input',e=>{const t=e.target;if(t.id==='sq')$('sr').innerHTML=Ex.results(t.value);else if(t.id==='eq')Es.tippen(t.value);else if(t.id==='r_w')Es.form2();else if(t.id==='r_ein'){if(t.value.trim().length>24&&(e.inputType==='insertFromPaste'||/\n.*\n/s.test(t.value)))Es.einlesen(t.value)}else Fo.live(e)});
+document.addEventListener('change',async e=>{const t=e.target,f=t.files;if(t.dataset.ez!=null)return Es.korbHaken(t.dataset.ez,t.checked);if(t.id==='r_ein'&&t.value.trim())return void Es.einlesen(t.value);if(t.dataset.tt){const o=S.tag[t.dataset.tt];if(o&&/^\d\d:\d\d/.test(t.value)){const x=new Date(o.t);x.setHours(+t.value.slice(0,2),+t.value.slice(3,5),0,0);patch('tag',t.dataset.tt,{t:+x})}return}if(!f?.length)return;
  if('imp'in t.dataset)restore(f[0]);
  if('ics'in t.dataset)Ex.icsShow(await f[0].text());
  if('pics'in t.dataset){const s=Fo.sheet,l=[...f];for(const x of l){const id='p'+nid();try{await photoPut(id,await shrink(x,1800,.8));s?.pics?.push(id)}catch{toast('Das Bild ließ sich nicht lesen.')}}if(Fo.sheet===s)Fo.drawPics();
   if($('cat')?.value==='geld'&&!s?.giro)for(const x of l){const g=await findGiro(x).catch(()=>null);if(g&&Fo.sheet===s){const d=Fo.useGiro(g);toast(`GiroCode gelesen${g.amount?': '+eur(g.amount):''}${g.name?' an '+g.name:''}.${d?' Fällig in 14 Tagen, bitte prüfen.':''}`);break}}}
- if('mpic'in t.dataset){const id='p'+nid();try{await photoPut(id,await shrink(f[0]));if(Fo.sheet?.kind==='moment'){Fo.sheet.pic=id;$('mpic').innerHTML=`<img data-pic="${id}" alt="">`;pics($('mpic'))}}catch{toast('Das Bild ließ sich nicht lesen.')}}
+ if('mpic'in t.dataset){const id='p'+nid();try{await photoPut(id,await shrink(f[0]));if(/^(moment|erez)$/.test(Fo.sheet?.kind)){Fo.sheet.pic=id;$('mpic').innerHTML=`<img data-pic="${id}" alt="">`;pics($('mpic'))}}catch{toast('Das Bild ließ sich nicht lesen.')}}
  t.value=''});
 $('sh').addEventListener('close',()=>{if(Fo.sheet)close();draw()});$('fs').addEventListener('close',()=>{if(Fl.F)fsClose();if($('sh').open)$('sh').append($('toast'));draw()});
 $('sh').addEventListener('click',e=>{if(e.target===$('sh'))close()});
@@ -190,20 +208,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 document.addEventListener('submit',e=>{if(e.target.id==='nf'){e.preventDefault();const t=$('nice').value.trim();if(t){const n=nid();put('momente',n,{d:today(),t,first:'',kid:kid()?.id||'',pic:''});toast('Gemerkt. Schlaf gut.',()=>Fo.momentForm(n),'Foto dazu')}}
  if(e.target.id==='pf'){e.preventDefault();const v=$('pn').value,id=Fl.F?.id;if(v.trim()&&S.pack[id]){patch('pack',id,{l:[...S.pack[id].l,...v.split(',').map(t=>({t:t.trim(),ok:false})).filter(i=>i.t)]});Fl.pack(id);$('fs').scrollTop=1e6;$('pn').focus()}}
  if(e.target.id==='ef'){e.preventDefault();const v=$('neu').value;$('neu').value=draft.neu='';addShop(shopParse(v));requestAnimationFrame(()=>requestAnimationFrame(()=>$('neu')?.focus()))}});
-document.addEventListener('input',e=>{if(e.target.id==='neu')draft.neu=e.target.value;if(e.target.id==='q'){st.q=e.target.value;draw()}});
+document.addEventListener('input',e=>{if(e.target.id==='rq')Es.suche(e.target.value);if(e.target.id==='neu')draft.neu=e.target.value;if(e.target.id==='q'){st.q=e.target.value;draw()}});
 document.addEventListener('paste',e=>{if(e.target.id!=='neu')return;const t=e.clipboardData?.getData('text')||'';if(t.trim().includes('\n')){e.preventDefault();toast(`${addShop(shopParse(t)).length} Sachen eingefügt`)}});
 
 /* ---------- Start ---------- */
 try{const t=localStorage.fk_tab;if(VIEWS[t])st.tab=t==='geschenke'?'planen':t}catch{}
 store.rules(Object.keys(CAT),OCC,Object.keys(REP));
 listen(()=>draw(),k=>{$('msg').hidden=false;$('msg').textContent=k==='blocked'?'Bitte schließ andere Fenster dieser App.':'Speichern hat nicht geklappt. Bitte App neu öffnen.'});
-const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen()};
+const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen()};
 nav();
 load().then(()=>{store.purge();tidy();$('msg').hidden=true;render();if(!conf().setup&&!all('items').length&&!kids().length&&!(/iPhone|iPad|Android/.test(navigator.userAgent)&&!alone()))Fl.setup(0);else if(jump[location.hash]){const h=location.hash;history.replaceState(null,'',location.pathname);jump[h]()}gc()}).catch(()=>{$('msg').textContent='Der Speicher lässt sich nicht öffnen. Im privaten Modus kann die App nichts behalten.';render()});
 // Vergangene Termine mit Uhrzeit räumen sich selbst auf
 function tidy(){const T=today();for(const o of all('items')){if(o.cal&&!o.done&&o.date<T&&!o.repeat){patch('items',o.id,{done:true,doneAt:o.date,by:''});continue}if(o.done||!o.time||!o.date||o.date>=T||!['termin','wir'].includes(o.cat))continue;if(o.repeat){let d,i=0;const n=+o.repeat.slice(1),k=o.repeat[0];do{i++;d=k==='d'?plus(o.date,n*i):k==='w'?plus(o.date,7*n*i):mon(o.date,n*i)}while(d<T);patch('items',o.id,{date:d})}else patch('items',o.id,{done:true,doneAt:o.date,by:''})}}
-async function gc(){try{const used=new Set();all('momente').forEach(m=>m.pic&&used.add(m.pic));all('items').forEach(i=>(i.pics||[]).forEach(p=>used.add(p)));const d=await new Promise((ok,no)=>{const q=indexedDB.open('familienkram');q.onsuccess=()=>ok(q.result);q.onerror=no}),t=d.transaction('photos').objectStore('photos').getAllKeys();t.onsuccess=()=>{for(const k of t.result)if(!used.has(k)&&parseInt(k.slice(1,9),36)<Date.now()-14*864e5)photoDel(k);d.close()}}catch{}}
-let lock=null;async function awake(){const w=st.tab==='einkauf'&&st.sub.einkauf==='liste'&&all('einkauf').some(i=>!i.done)&&document.visibilityState==='visible';if(w&&!lock)try{lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}catch{lock=null}if(!w&&lock){lock.release();lock=null}}setInterval(awake,2500);
+async function gc(){try{const used=new Set();all('momente').forEach(m=>m.pic&&used.add(m.pic));all('items').forEach(i=>(i.pics||[]).forEach(p=>used.add(p)));all('gerichte').forEach(g=>g.pic&&used.add(g.pic));const d=await new Promise((ok,no)=>{const q=indexedDB.open('familienkram');q.onsuccess=()=>ok(q.result);q.onerror=no}),t=d.transaction('photos').objectStore('photos').getAllKeys();t.onsuccess=()=>{for(const k of t.result)if(!used.has(k)&&parseInt(k.slice(1,9),36)<Date.now()-14*864e5)photoDel(k);d.close()}}catch{}}
+let lock=null;async function awake(){const w=document.visibilityState==='visible'&&(Es.offenIst('rezept')||st.tab==='einkauf'&&!$('fs').open&&all('einkauf').some(i=>!i.done));if(w&&!lock)try{lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}catch{lock=null}if(!w&&lock){lock.release();lock=null}}setInterval(awake,2500);
 setInterval(()=>{if(document.visibilityState==='visible'&&!Fo.sheet&&!Fl.F&&document.querySelector('.baby'))draw()},60000);
 let day=today(),ph=phase();setInterval(()=>{if(document.visibilityState==='visible'&&(today()!==day||phase()!==ph)){day=today();ph=phase();store.snapshot();tidy();draw()}},30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.querySelector('.baby'))draw();if(document.visibilityState==='visible'&&(today()!==day||phase()!==ph)){day=today();ph=phase();store.snapshot();tidy();draw()}});
