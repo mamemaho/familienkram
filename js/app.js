@@ -10,6 +10,7 @@ import {show,close,fv} from './forms.js';
 import * as Ex from './extra.js';
 import {tags,TAGN,hm,daySum} from './tag.js';
 import * as Fl from './flows.js';
+import * as Tb from './toolbox.js';
 import {fsClose} from './flows.js';
 import {lock as lockUp,unlock,findGiro,give,bundle,take,noteText,noteTake,shrink,ics,url64,base,ios,alone} from './sync.js';
 import {phase} from './scene.js';
@@ -20,7 +21,7 @@ export function toast(t,undo,lab='Rückgängig'){const e=$('toast');e.innerHTML=
 const keep={};
 function render(){raf=0;const a=document.activeElement,id=a?.id&&$('view').contains(a)?a.id:'',sel=id?[a.selectionStart,a.selectionEnd]:null,v=id?a.value:'';
  for(const e of document.querySelectorAll('[data-keep]'))keep[e.dataset.keep]=e.scrollLeft;
- $('view').innerHTML=VIEWS[st.tab]();nav();$('fab').hidden=st.tab==='einkauf'||st.tab==='zweit'||(st.tab==='kind'&&/krank|notfall/.test(st.sub.kind));
+ $('view').innerHTML=VIEWS[st.tab]();nav();$('fab').hidden=/einkauf|zweit|tools/.test(st.tab)||(st.tab==='kind'&&/krank|notfall/.test(st.sub.kind));
  for(const e of document.querySelectorAll('[data-keep]')){e.scrollLeft=keep[e.dataset.keep]||0;const o=e.querySelector('.on');if(o&&(o.offsetLeft<e.scrollLeft||o.offsetLeft+o.offsetWidth>e.scrollLeft+e.clientWidth))e.scrollLeft=o.offsetLeft-20}
  if(id&&$(id)){const e=$(id);if('value'in e&&v!=null)e.value=v;e.focus({preventScroll:true});try{sel&&e.setSelectionRange(...sel)}catch{}}
  pics($('view'));try{const n=V.entries().filter(e=>e.k==='i'&&e.date&&e.date<=today()&&(!named()||!e.who||e.who===me()||e.who==='beide')).length;if(navigator.setAppBadge&&globalThis.Notification?.permission==='granted')n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch{}}
@@ -95,6 +96,7 @@ const A={
  tax:y=>{const l=all('items').filter(i=>i.cat==='geld'&&i.payer==='steuer'&&(i.doneAt||i.date||i.created||'').slice(0,4)===y);shareText(`Belege für die Steuer ${y}\n`+l.map(i=>`${i.doneAt?fmt(i.doneAt,{day:'2-digit',month:'2-digit'}):''} ${i.title}: ${eur(i.amount)}`).join('\n')+`\nSumme: ${eur(l.reduce((a,i)=>a+(+i.amount||0),0))}`)},
  firstoff:()=>{setDev({first:1});draw();toast('Ausgeblendet',()=>{setDev({first:0});draw()})},
  tag:x=>{const[k,c]=x.split('|'),n=nid();if(tags(c).some(t=>t.k===k&&Date.now()-t.t<6e4))return;put('tag',n,{kid:c,k,t:Date.now()});buzz();toast(`${TAGN[k]}, ${hm(Date.now())} Uhr`,()=>put('tag',n,null))},taglist:i=>Ex.tagList(i),tagshare:i=>{const L=tags(i),T=today(),l=[6,5,4,3,2,1,0].map(n=>[plus(T,-n),daySum(L,plus(T,-n))]).filter(x=>x[1]);shareText(`${S.kinder[i].name}, die letzten Tage\n`+l.map(([d,s])=>`${fmt(d)}: ${s}`).join('\n'))},tagdel:i=>{const o=S.tag[i],s=Fo.sheet.id,y=$('sh').scrollTop;put('tag',i,null);Ex.tagList(s);$('sh').scrollTop=y;toast('Gelöscht',()=>{put('tag',i,o);if(Fo.sheet?.kind==='tag')Ex.tagList(s)})},tagoff:()=>{setDev({notag:dev().notag?0:1});close();draw();toast(dev().notag?'Ausgeblendet. Zurück kommt sie unter Kind, Angaben bearbeiten.':'Wieder da')},
+ waesche:i=>{if($('sh').open)close();Tb.oeffnen(i)},wtap:i=>{Tb.tippen(i);buzz()},wjump:g=>Tb.springen(g),wdots:()=>Tb.punkte(),wclear:()=>Tb.leeren(),wshow:()=>Tb.anleitung(),wback:()=>Tb.zurueck(),wnew:()=>Tb.oeffnen(''),wcol:k=>Tb.farbe(k),wsave:()=>{const t=Tb.merken();t&&toast(t)},wdel:i=>{const o=S.etikett[i];put('etikett',i,null);Fl.fsClose();draw();toast('Gelöscht',()=>put('etikett',i,o))},
  suche:()=>Ex.suche(),icsform:()=>Ex.icsForm(),found:x=>{const i=x.indexOf('|'),a=x.slice(0,i),id=x.slice(i+1);if(a==='gosub')close();A[a](id)},
  schwer:()=>Ex.schwer(),hardask:()=>shareText(Ex.ask()),hardsick:()=>{close();if(!illness())A.sickstart();A.gosub('kind:krank')},hardlight:()=>{close();const g=log('Einen schweren Tag geschafft','haus');patch('log',g,{s:'schwer'});toast('Das zählt genauso. Ein Licht mehr am Baum.',()=>put('log',g,null))},
  enough:()=>{const T=today(),l=all('items').filter(i=>!i.done&&i.date&&i.date<=T&&!i.time&&!i.cal&&(!named()||!i.who||i.who===me()||i.who==='beide')),m=plus(T,now().getHours()<4?0:1);l.forEach(o=>patch('items',o.id,{date:m}));toast('Morgen ist auch ein Tag. Ruht euch aus.',()=>l.forEach(o=>put('items',o.id,o)))},

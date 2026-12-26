@@ -1,7 +1,7 @@
 // Speicher auf dem Gerät: IndexedDB. Jeder Eintrag trägt den Zeitpunkt der letzten Änderung (u),
 // Gelöschtes bleibt als Marke (x) erhalten, damit zwei Handys sich einigen können.
 import {today,isD,plus} from './util.js';
-export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','pack','tag','conf'];
+export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','pack','tag','etikett','conf'];
 export const S=Object.fromEntries(COLS.map(c=>[c,{}]));
 const RAW={}; // alle Dokumente samt Löschmarken: 'items/abc' -> {...}
 let dbp,onchange=()=>{},onfail=()=>{},chain=Promise.resolve();
@@ -61,6 +61,7 @@ export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1
  if(c==='momente'){str(o,['t','first','kid']);if(!isD(o.d))return null;o.pic=/^\w+$/.test(o.pic||'')?o.pic:''}
  if(c==='log'){str(o,['t','c','w']);if(!isD(o.d))return null}
  if(c==='tag'){str(o,['kid','k']);o.t=+o.t||0;if(!/^[ewsa]$/.test(o.k)||!o.t)return null}
+ if(c==='etikett'){str(o,['n','f']);o.s=(Array.isArray(o.s)?o.s:[]).map(String).filter(i=>/^[a-z][a-z0-9]{1,4}$/.test(i)).slice(0,30);if(!o.n||!o.s.length)return null;o.n=o.n.slice(0,60);if(!/^(weiss|bunt|dunkel)?$/.test(o.f))o.f='';o.wo=o.wo?1:0}
  if(c==='fragen'){str(o,['t','a','kid'])}if(c==='wo'){str(o,['t','o'])}
  if(c==='essen'){if(!isD(id))return null;str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}
  if(c==='gerichte'){str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}

@@ -5,6 +5,8 @@ import {S,all,dev} from './store.js';
 import {entries,NOT,kids,me,other,named,members,owner,av} from './views.js';
 import {icsRead} from './sync.js';
 import {TAGN,hm,tags,daySum,strip} from './tag.js';
+import {plan} from './waesche.js';
+import {schraenke} from './toolbox.js';
 import {hd,show,opt} from './forms.js';
 const X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 const flat=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
@@ -20,6 +22,7 @@ export function results(q){const W=flat(q).split(/\s+/).filter(Boolean),T=today(
  add('Fragen für den Arzt',all('fragen').filter(f=>hit(f.t,f.a)).map(f=>line('frage|'+f.id,f.t,[f.a||'noch offen'])));
  add('Einkaufsliste',all('einkauf').filter(e=>!e.done&&hit(e.t)).map(e=>line('gosub|einkauf:liste',e.t,[e.q||'steht auf der Liste'])));
  add('Essen',Object.entries(S.essen).filter(([d,e])=>d>=plus(T,-60)&&e.n&&hit(e.n,e.z||[])).sort((a,b)=>a[0]<b[0]?1:-1).map(([d,e])=>line('gosub|einkauf:essen',e.n,[fmt(d)])));
+ add('Toolbox',[...(hit('Wäsche-Guide Toolbox Pflegesymbole Waschsymbole Wäschezeichen Etikett waschen Waschmaschine Trockner bügeln bleichen Reinigung')?[line('waesche|','Wäsche-Guide',['Zeichen vom Etikett antippen'])]:[]),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
  add('Schon geschafft',all('log').filter(l=>hit(l.t,l.w==='beide'?'gemeinsam':l.w)).sort((a,b)=>a.d<b.d?1:-1).slice(0,30).map(l=>line('',l.t,[fmt(l.d,dm)+' '+l.d.slice(0,4),l.w==='beide'?'gemeinsam':l.w])));
  return G.length?G.map(([t,l])=>`<h3 style="margin:20px 2px 8px">${esc(t)}</h3><ul class="rows">${l.slice(0,30).join('')}</ul>`).join(''):`<p>Nichts zu „${esc(q)}“ gefunden.</p><p class="soft">Oft hilft ein kürzeres Wort.</p>`}
 export function suche(){show('suche','',`${hd('Suchen')}<input id="sq" type="search" aria-label="Alles durchsuchen" placeholder="Rezept, Oma, Geburtsurkunde" enterkeyhint="search"><div id="sr" aria-live="polite">${results('')}</div>`);$('sq').focus()}

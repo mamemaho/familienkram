@@ -3,10 +3,12 @@ import {$,esc,icon,D,iso,today,now,plus,mon,diff,isD,fmt,dm,long,rel,eur,eur0,mo
 import {stepsOf,CAT,GS,PLAN,SIZE,SET,sizeAt,ahead,HUT,HUTS,GR,FREQ,GIFT,KK,nextOcc,ageOn,ONCE,FIRST,DOCS,DISH,PACK,TAKE,LINK} from './content.js';
 import {S,all,conf,dev,dirty,photoUrl} from './store.js';
 import {babyCard,tags} from './tag.js';
+import {plan,bild} from './waesche.js';
+import {schraenke} from './toolbox.js';
 import {scene,sky,skyTop,phase,season,SPOT,LIGHT,MAX,mini,WHO,ANY} from './scene.js';
 
 export const st={tab:'heute',sub:{planen:'kal',einkauf:'liste',kind:'uebersicht'},cat:'alle',who:'',sel:'',cal:0,done:false,more:false,kid:'',size:{},q:'',pop:-1};
-export const TABS=[['heute','Heute','home'],['planen','Planen','plan'],['einkauf','Einkauf','cart'],['kind','Kind','baby'],['zweit','Zu zweit','duo']];
+export const TABS=[['heute','Heute','home'],['planen','Planen','plan'],['einkauf','Einkauf','cart'],['kind','Kind','baby'],['zweit','Zu zweit','duo'],['tools','Toolbox','tools']];
 export const members=()=>conf().members?.length?conf().members:['Ich','Partner/in'];
 export const me=()=>members().includes(dev().me)?dev().me:members()[0], other=()=>members().find(m=>m!==me())||'';
 export const named=()=>!!conf().members?.length&&conf().members[0]!=='Ich';
@@ -215,6 +217,9 @@ function zweit(){const T=today(),W=weekLog(),B=balance(),w=S.woche[week(T)];head
  o+=`<h2>Zwei Handys, ein Stand</h2><div class="card skyc"><h3>${dev().sync?`Zuletzt abgeglichen ${rel(dev().sync).toLowerCase()}`:'Abgleich ohne Internet'}</h3><p>Ein Handy zeigt einen QR-Code, das andere scannt. Danach haben beide alles, und jedes ist die Sicherung des anderen.</p><div class="bar">${btn('syncopen','Jetzt abgleichen','','dk')}</div></div>`;
  return o}
 
-export const VIEWS={heute,planen,einkauf,kind:kindV,zweit};
+/* ---------- Toolbox ---------- */
+function tools(){const L=schraenke();head('Toolbox','Kleine Helfer für zu Hause',false,'tools');
+ return`<button class="tool" data-a="waesche"><span class="wpic">${bild({t:40,m:1,ma:true,mittel:'Colorwaschmittel'})}</span><span class="tt"><b>Wäsche-Guide</b><span class="soft">Zeichen vom Etikett antippen, auch mehrere. Die App sagt dir, wie du es wäschst.</span></span></button>${L.length?`<h2>Gemerkte Etiketten</h2><ul class="rows">${L.map(e=>`<li class="row" style="grid-template-columns:minmax(0,1fr) auto"><button class="main" data-a="waesche" data-id="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc(plan(e.s,e).kurz)}</small></button><span class="soft">${icon('right','chev')}</span></li>`).join('')}</ul>`:''}`}
+export const VIEWS={heute,planen,einkauf,kind:kindV,zweit,tools};
 export function nav(){$('nav').innerHTML=TABS.map(([k,n,i])=>`<button class="${st.tab===k?'on':''}" data-a="tab" data-id="${k}" ${st.tab===k?'aria-current="page"':''}>${icon(i)}${n}</button>`).join('')}
 export async function pics(root=document){for(const i of root.querySelectorAll('img[data-pic]:not([src])')){const u=await photoUrl(i.dataset.pic);if(u)i.src=u;else i.remove()}}

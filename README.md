@@ -17,6 +17,8 @@ Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschir
 | `js/flows.js` | geführte Abläufe: Einrichten, Wochengespräch, Hüte, Wald, Abgleich, Karte |
 | `js/forms.js` | Eingabeblätter |
 | `js/extra.js` | Suche, schwere Tage, Kalenderdateien einlesen, Verlauf des Babytags |
+| `js/toolbox.js` | Toolbox: Wäsche-Guide zum Antippen, gemerkte Etiketten |
+| `js/waesche.js` | Pflegezeichen, ihre Bedeutung, Auswertung und Bilder |
 | `js/tag.js` | Essen, Wickeln, Schlafen mit Tagesstreifen |
 | `js/content.js` | Inhalte: Vorsorge, Vorschläge, Zuständigkeiten, Gerichte, Geschenkideen |
 | `js/scene.js` | gezeichnete Szene und Baum |
@@ -30,8 +32,10 @@ Sicherungs- und Abgleichdateien enthalten persönliche Daten und gehören nicht 
 
 ## Quellen der Inhalte
 
-U-Untersuchungen: Kinder-Richtlinie des G-BA. Zahnvorsorge: Früherkennungsrichtlinie des G-BA. Impfungen: STIKO 2026. Beikost: Netzwerk Gesund ins Leben. Fristen: BEEG, TzBfG, VVG, Deutsche Rentenversicherung, Finanzverwaltung NRW. Stand Dezember 2026, ohne Gewähr. Die App ersetzt keine ärztliche, rechtliche oder steuerliche Beratung.
+U-Untersuchungen: Kinder-Richtlinie des G-BA. Zahnvorsorge: Früherkennungsrichtlinie des G-BA. Impfungen: STIKO 2026. Beikost: Netzwerk Gesund ins Leben. Fristen: BEEG, TzBfG, VVG, Deutsche Rentenversicherung, Finanzverwaltung NRW. Pflegezeichen: GINETEX und ISO 3758:2023, Waschprogramme und Waschmittel: Forum Waschen, IKW, Stiftung Warentest, Umweltbundesamt. Stand Dezember 2026, ohne Gewähr. Die App ersetzt keine ärztliche, rechtliche oder steuerliche Beratung.
 
 ## Fremde Bestandteile
+
+Die Pflegesymbole sind in vielen Ländern als Marken von GINETEX eingetragen. Vor einer Veröffentlichung im größeren Rahmen die Nutzung mit GINETEX Germany klären.
 
 Schriften Gabarito und Figtree (SIL Open Font License), jsQR (Apache 2.0), qrcode-generator (MIT). Lizenztexte liegen bei den Dateien.
