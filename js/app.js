@@ -25,7 +25,7 @@ function render(){raf=0;const a=document.activeElement,id=a?.id&&$('view').conta
  if(id&&$(id)){const e=$(id);if('value'in e&&v!=null)e.value=v;e.focus({preventScroll:true});try{sel&&e.setSelectionRange(...sel)}catch{}}
  pics($('view'));try{const n=V.entries().filter(e=>e.k==='i'&&e.date&&e.date<=today()&&(!named()||!e.who||e.who===me()||e.who==='beide')).length;if(navigator.setAppBadge&&globalThis.Notification?.permission==='granted')n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch{}}
 const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{render();if(Fl.F?.n==='denk')Fl.denk()})};
-const go=(f)=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(()=>{f();render()});else{f();render()}};
+const go=(f)=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const v=document.startViewTransition(()=>{f();render()});for(const p of[v.ready,v.finished])p?.catch(()=>{})}else{f();render()}};
 
 /* ---------- Erledigen ---------- */
 const log=(t,c,w)=>{const id=nid();put('log',id,{t:t.slice(0,160),c,w:members().includes(w)?w:w==='beide'?'beide':named()?me():'',d:today()});st.pop=1;spark(w);return id};
