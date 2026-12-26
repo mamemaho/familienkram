@@ -26,6 +26,7 @@ export const SYM={
  b2:{g:'b',v:2,n:'Alles erlaubt',d:'Jede Bleiche ist erlaubt, Sauerstoff und Chlor.',z:()=>p(TRI)},
  b1:{g:'b',v:1,n:'Nur Sauerstoff',d:'Sauerstoffbleiche ist erlaubt, sie steckt in Vollwaschmittel als Pulver und in Fleckensalz. Chlor ist verboten.',z:()=>p(TRI)+p('M26 51 41 26M38 51l9-15')},
  b0:{g:'b',v:0,n:'Nicht bleichen',d:'Nur Waschmittel ohne Bleiche nehmen, also Color-, Fein- oder Wollwaschmittel.',z:()=>p(TRI)+cross(6,14,58,52)},
+ bb:{g:'b',v:0,n:'Nicht bleichen, schwarz',d:'Bedeutet dasselbe wie das leere durchgestrichene Dreieck: nur Waschmittel ohne Bleiche nehmen. Oft auf Etiketten aus den USA.',z:()=>p(TRI,' fill="currentColor"')+cross(6,14,58,52)},
  t2:{g:'t',dr:2,n:'Trockner, normal',d:'Darf in den Trockner, normales Programm, bis 80 Grad.',z:()=>tumble(2)},
  t1:{g:'t',dr:1,n:'Trockner, sanft',d:'Darf in den Trockner, aber schonend: bis 60 Grad, weniger Wäsche, kürzer.',z:()=>tumble(1)},
  t0:{g:'t',dr:0,n:'Kein Trockner',d:'Darf nicht in den Trockner.',z:()=>tumble(0)+cross(4,5,60,55)},
@@ -45,7 +46,6 @@ export const SYM={
  // selten: ältere Etiketten und Zeichen aus den USA
  wx:{g:'w',alt:1,wr:1,n:'Nicht wringen',d:'Nicht auswringen, nur sanft ausdrücken.',z:()=>p('M5 20c6 3 10 5 14 5s8-2 13-2 9 2 13 2 8-2 14-5v22c-6-3-10-5-14-5s-8 2-13 2-9-2-13-2-8 2-14 5z')+p('M22 25l9 14M33 23l9 14',' stroke-width="2.400"')+cross(9,10,55,52)},
  bc:{g:'b',v:2,alt:1,n:'Chlor erlaubt',d:'Altes Zeichen: Chlorbleiche ist erlaubt.',z:()=>p(TRI)+txt('Cl',46,16)},
- bb:{g:'b',v:0,alt:1,n:'Nicht bleichen',d:'Älteres Zeichen, auch aus den USA: nicht bleichen.',z:()=>p(TRI,' fill="currentColor"')+cross(6,14,58,52)},
  t3:{g:'t',dr:3,alt:1,n:'Trockner, heiß',d:'Zeichen aus den USA: Trockner auch heiß.',z:()=>tumble(3)},ta:{g:'t',dr:2,alt:1,n:'Trockner, jede Stufe',d:'Zeichen aus den USA: Trockner bei jeder Temperatur.',z:()=>tumble(0)},
  tk:{g:'t',dr:.5,alt:1,n:'Trockner, nur kalt',d:'Zeichen aus den USA: Trockner nur mit kalter Luft.',z:()=>tumble(0,' fill="currentColor"')},
  la:{g:'t',na:'l',alt:1,n:'Leine',d:'Zeichen aus den USA: auf der Leine trocknen.',z:()=>p(SQ)+p('M10 8q22 24 44 0')},ld:{g:'t',na:'l',tr:1,alt:1,n:'Leine, tropfnass',d:'Zeichen aus den USA: tropfnass aufhängen.',z:()=>air('M21 17v26M32 17v26M43 17v26')},
