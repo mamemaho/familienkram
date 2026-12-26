@@ -63,6 +63,7 @@ export function thinkCards(){const T=today(),o=[];
  return o.sort((a,b)=>a.due<b.due?-1:1)}
 // Erste Schritte nach dem Einrichten, haken sich selbst ab
 function firsts(){if(!conf().setup||dev().first)return'';const k=kids()[0],o=named()&&other(),L=[
+  (!named()||!k)&&['setup','',named()?'Kind eintragen':'Namen und Kind eintragen','Danach denkt die App für euch voraus',false],
   ['dump','','Kopf leeren','Alles aufschreiben, was gerade kreist',all('items').length>3],
   ['hut','','Hüte verteilen','Festlegen, wer ab jetzt woran denkt',Object.keys(S.hut).length>0],
   o&&['syncopen','',`${esc(o)} dazuholen`,'Die App dort laden und beide Handys abgleichen',!!dev().sync],
