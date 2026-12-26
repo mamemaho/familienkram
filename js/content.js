@@ -45,6 +45,13 @@ export const sizeAt=m=>SIZE.find(s=>m>=s[1]&&m<s[2])||(m<0?SIZE[0]:SIZE[SIZE.len
 /* ---------- Vorausdenken ---------- */
 // Nach Alter in Monaten: Schlüssel, von, bis, Bereich, Titel, Warum
 const AGE=[
+ ['gkurs',-5,-1.5,'kind','Geburtsvorbereitungskurs buchen','Beliebte Kurse sind Monate vorher voll. Auch online oder am Wochenende möglich.'],
+ ['vater',-5,0,'amt','Vaterschaft und Sorgerecht vor der Geburt klären','Nur wenn ihr nicht verheiratet seid: Beides geht beim Jugendamt schon in der Schwangerschaft.'],
+ ['praxis',-3,0,'kind','Kinderarztpraxis suchen','Viele Praxen nehmen nur begrenzt neue Kinder auf. Ein Anruf vor der Geburt spart viel Stress.'],
+ ['egvor',-2.5,0,'amt','Elterngeldantrag vorbereiten','Gehaltsnachweise der letzten zwölf Monate sammeln und das Formular so weit wie möglich ausfüllen. Nach der Geburt fehlt dafür der Kopf.'],
+ ['schale',-2,-.2,'kleid','Babyschale besorgen','Einmal in Ruhe einbauen üben. Ohne sie fahrt ihr nicht mit dem Auto nach Hause.'],
+ ['tasche',-1.7,-.3,'haus','Krankenhaustasche packen','Eine fertige Packliste liegt unter Planen, Packlisten.'],
+ ['vorkoch',-1.2,-.1,'haus','Vorkochen und einfrieren','Zehn Portionen, die nur noch warm werden müssen. Das beste Geschenk an euch selbst.'],
  ['standesamt',0,.3,'amt','Geburt beim Standesamt anzeigen','Innerhalb einer Woche. Oft übernimmt das die Klinik, kurz nachfragen lohnt sich.'],
  ['kk',0,2,'amt','Kind krankenversichern',c=>/pkv|beihilfe|mix/.test(c.kk||'')?'Privat: Meldet ihr das Kind spätestens zwei Monate nach der Geburt an, gibt es keine Gesundheitsprüfung.':'Familienversicherung bei der Krankenkasse beantragen, dann kommt die Karte.'],
  ['rente',0,34,'amt','Rentenpunkte fürs Kind zuordnen','Ohne Erklärung bekommt sie in der Regel die Mutter. Soll der Vater sie erhalten oder wollt ihr teilen: gemeinsame Erklärung V0820. Sie wirkt höchstens zwei Monate zurück.',2],
@@ -73,7 +80,7 @@ const YEAR=[
  ['urlaub','01-05','02-20','termin','Urlaub und Schließzeiten abgleichen','Kita-Schließtage, Resturlaub, Großeltern: einmal zusammen in den Kalender.'],
  ['apo1','03-01','03-31','medi','Hausapotheke prüfen','Ablaufdaten, Fieberthermometer, Pflaster, Kochsalzlösung. Abgelaufenes aussortieren.'],
  ['reifen1','03-25','04-20','haus','Sommerreifen','Faustregel: von Ostern bis Oktober.'],
- ['pass','03-01','05-15','amt','Ausweis für den Sommerurlaub','Kinderreisepässe gibt es seit 2024 nicht mehr. Personalausweis oder Reisepass fürs Kind dauern oft mehrere Wochen.',0,200],
+ ['pass','03-01','05-15','amt','Ausweis für den Sommerurlaub','Kinderreisepässe werden seit 2024 nicht mehr ausgestellt. Personalausweis oder Reisepass fürs Kind dauern oft mehrere Wochen.',0,200],
  ['sonne','04-20','06-10','kleid','Sonnenschutz fürs Kind','Hut, dünne lange Kleidung, Schatten. Babys gehören im ersten Jahr nicht in die direkte Sonne.',0,72],
  ['herbst','08-25','09-30','kleid','Herbstsachen in der neuen Größe','Regenhose, Gummistiefel, Übergangsjacke. Vorher zu Kleines aussortieren.',0,120],
  ['apo2','10-01','10-31','medi','Hausapotheke prüfen','Vor der Erkältungszeit: Ablaufdaten, Fieberthermometer, Nasentropfen.'],
@@ -86,6 +93,7 @@ const YEAR=[
  ['fotokal','11-12','12-08','haus','Fotokalender für die Großeltern','Bis Anfang Dezember bestellen, dann kommt er sicher an.'],
  ['ruhe','12-08','12-22','wir','Feiertage absprechen','Wer ist wann wo? Und welcher Tag gehört nur euch?']
 ];
+export const LINK={rente:'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/261106-kindererziehungszeiten-vaeter.html',ezan:'https://familienportal.de/familienportal/familienleistungen/elternzeit/faq/wann-und-wie-muss-ich-elternzeit-beantragen--124810',beikost:'https://www.verbraucherzentrale.de/wissen/lebensmittel/gesund-ernaehren/beikost-bereit-fuer-den-brei-62024',steuer:'https://www.finanzamt.nrw.de/steuerinfos/weitere-themen/steuererklaerung/abgabepflichten-und-fristen'};
 export function ahead({kids,conf,land,kk,start,end}){ // alle Vorschläge, deren Zeitraum [start,end] berührt
  const out=[],T=today(),y0=+start.slice(0,4),y1=+end.slice(0,4),add=(k,c,t,w,from,due,x={})=>{if(from<=end&&due>=start)out.push({k,cat:c,t,w,from,due,...x})};
  const young=kids.length?Math.min(...kids.map(k=>months(k.birth,T))):null;
@@ -153,3 +161,96 @@ export function parse(t){const T=today(),r={};let s=' '+t+' ',m;const cut=x=>s=s
 
 export const FIRST=['Erstes Lächeln','Dreht sich','Erster Brei','Sitzt allein','Erster Zahn','Krabbelt','Zieht sich hoch','Erstes Wort','Erste Schritte','Durchgeschlafen','Erste Nacht woanders','Erster Schnee'];
 export const DOCS=['Geburtsurkunden','Gelbes Heft und Impfpass','Mutterpass','Versicherungsunterlagen','Reisepässe und Ausweise','Steuer-IDs','Mietvertrag oder Kaufvertrag','Vollmachten und Testament'];
+
+/* ---------- Packlisten ---------- */
+export const PACK=[
+ ['Wickeltasche','Windeln|Feuchttücher|Wickelunterlage|Wechselbody und Hose|Spucktuch|Müllbeutel|Wundcreme|Schnuller|Flasche und Milch|Mütze|Kleines Spielzeug'],
+ ['Kinderarzt','Gelbes Heft|Impfpass|Versichertenkarte|Eure Fragen|Windel und Wechselbody|Decke|Flasche oder Snack|Lieblingstier'],
+ ['Eine Nacht bei Oma und Opa','Schlafanzug|Schlafsack|Windeln für zwei Tage|Feuchttücher|Zwei Garnituren Kleidung|Lätzchen|Flaschen, Milch oder Brei|Schnuller, zwei Stück|Kuscheltier|Zahnbürste|Fieberthermometer|Notfallkarte verschicken|Gelbes Heft und Versichertenkarte|Babyphone'],
+ ['Urlaub mit Baby','Ausweise für alle, auch fürs Kind|Versichertenkarten|Reisebett|Schlafsack|Kinderwagen und Trage|Autositz|Windeln für die ersten Tage|Feuchttücher|Kleidung für jeden Tag plus drei|Sonnenhut und dünne lange Kleidung|Sonnencreme|Brei, Milch, Löffel|Lätzchen|Reiseapotheke|Fieberthermometer|Babyphone|Nachtlicht|Lieblingsbuch|Kuscheltier|Ladekabel|Wäschebeutel'],
+ ['Reiseapotheke','Fieberthermometer|Fiebermittel nach Absprache mit der Praxis|Kochsalz-Nasentropfen|Elektrolytlösung|Pflaster und Verband|Wunddesinfektion|Wundcreme|Zeckenkarte|Pinzette|Sonnenschutz|Eigene Dauermedikamente|Notfallnummern im Reiseland'],
+ ['Kita-Start','Hausschuhe|Wechselkleidung mit Namen|Regenhose und Gummistiefel|Sonnenhut oder Mütze|Trinkflasche|Brotdose|Windeln und Feuchttücher|Kuscheltier|Foto der Familie|Bettzeug|Impfnachweis|Abholliste mit Telefonnummern|Verträge unterschrieben'],
+ ['Schwimmbad','Schwimmwindeln|Badekleidung|Zwei Handtücher|Bademantel oder Kapuzentuch|Duschzeug ohne Duft|Mütze für danach|Snack und Trinken|Wickelunterlage|Badeschuhe|Beutel für Nasses'],
+ ['Krankenhaustasche zur Geburt','Mutterpass|Ausweis und Versichertenkarte|Bequeme Kleidung|Stilleinlagen|Hausschuhe und warme Socken|Kulturbeutel|Ladekabel mit langem Kabel|Snacks und Trinken|Zwei Bodys in 56 und 62|Strampler, Jäckchen, Mütze|Decke|Babyschale im Auto|Familienstammbuch oder Geburtsurkunden|Etwas zum Anziehen für den Vater']
+];
+export const EVERY={'Müll rausstellen':'w1','Betten beziehen':'w2','Filter reinigen':'m3','Altglas':'m1','Hausapotheke prüfen':'m6','Dauermedikation':''};
+export const TAKE=['Gelbes Heft','Impfpass','Versichertenkarte','Windel und Wechselbody'];
+
+/* ---------- Briefe ---------- */
+const dl=s=>s?new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8)).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'[Datum]';
+export const BRIEF=[
+ ['Elternzeit anmelden','An den Arbeitgeber, 7 Wochen vor Beginn, ab dem dritten Geburtstag 13 Wochen',x=>`Anmeldung von Elternzeit
+
+Sehr geehrte Damen und Herren,
+
+hiermit melde ich Elternzeit für mein Kind ${x.kind||'[Name]'}, geboren am ${dl(x.geb)}, an.
+
+Zeitraum: ${dl(x.start)} bis ${dl(x.ende)}
+
+Weitere Elternzeit innerhalb der ersten zwei Jahre ab Beginn plane ich derzeit nicht.
+
+Bitte bestätigen Sie mir den Eingang dieses Schreibens und den Zeitraum der Elternzeit.
+
+Mit freundlichen Grüßen
+${x.ich||'[Name]'}`,'Für Kinder, die ab dem 1. Mai 2025 geboren sind, reicht Textform, also auch eine E-Mail. Bei früher geborenen Kindern braucht es einen Brief mit Unterschrift.'],
+ ['Teilzeit während der Elternzeit','Bis 32 Stunden pro Woche im Monatsdurchschnitt',x=>`Antrag auf Teilzeit während der Elternzeit
+
+Sehr geehrte Damen und Herren,
+
+während meiner Elternzeit vom ${dl(x.start)} bis ${dl(x.ende)} möchte ich in Teilzeit arbeiten.
+
+Beginn: [Datum]
+Umfang: [Stunden] Stunden pro Woche
+Gewünschte Verteilung: [Tage und Uhrzeiten]
+
+Über eine Bestätigung oder ein kurzes Gespräch freue ich mich.
+
+Mit freundlichen Grüßen
+${x.ich||'[Name]'}`,'Es gelten dieselben Vorlaufzeiten wie bei der Elternzeit: 7 oder 13 Wochen.'],
+ ['Teilzeit nach der Rückkehr','Spätestens drei Monate vor Beginn, § 8 TzBfG',x=>`Antrag auf Verringerung der Arbeitszeit
+
+Sehr geehrte Damen und Herren,
+
+nach dem Ende meiner Elternzeit am ${dl(x.ende)} möchte ich meine Arbeitszeit nach § 8 TzBfG verringern.
+
+Beginn: [Datum, mindestens drei Monate ab heute]
+Umfang: [Stunden] Stunden pro Woche
+Gewünschte Verteilung: [Tage und Uhrzeiten]
+
+Gern bespreche ich die Einzelheiten mit Ihnen.
+
+Mit freundlichen Grüßen
+${x.ich||'[Name]'}`,'Voraussetzung sind mehr als sechs Monate im Betrieb und in der Regel mehr als 15 Beschäftigte.'],
+ ['Kind krank, ich bleibe zu Hause','Kurz an die Arbeit',x=>`Guten Morgen,
+
+mein Kind ist krank und muss betreut werden. Ich kann heute nicht kommen, voraussichtlich bis [Tag]. Die ärztliche Bescheinigung reiche ich nach.
+
+Dringend ist: [Aufgabe, Übergabe an]
+
+Viele Grüße
+${x.ich||'[Name]'}`,''],
+ ['Erstattung nachfragen','An Krankenversicherung oder Beihilfe',x=>`Nachfrage zu eingereichten Rechnungen
+
+Sehr geehrte Damen und Herren,
+
+am [Datum] habe ich folgende Rechnungen eingereicht und bisher keine Abrechnung erhalten:
+
+${x.rech||'[Rechnung, Betrag]'}
+
+Versichertennummer: [Nummer]
+
+Bitte teilen Sie mir den Stand mit oder sagen Sie mir, falls noch Unterlagen fehlen.
+
+Mit freundlichen Grüßen
+${x.ich||'[Name]'}`,''],
+ ['Nach einem Kitaplatz fragen','An die Leitung',x=>`Betreuungsplatz für ${x.kind||'[Name]'}
+
+Guten Tag,
+
+wir suchen für ${x.kind||'[Name]'}, geboren am ${dl(x.geb)}, einen Betreuungsplatz ab [Monat und Jahr]. Angemeldet sind wir bereits über [Portal oder Stadt].
+
+Gibt es eine Möglichkeit, die Einrichtung kennenzulernen? Wir sind zeitlich flexibel und freuen uns über einen Terminvorschlag.
+
+Herzliche Grüße
+${x.ich||'[Name]'}`,'']
+];

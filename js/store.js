@@ -1,7 +1,7 @@
 // Speicher auf dem Gerät: IndexedDB. Jeder Eintrag trägt den Zeitpunkt der letzten Änderung (u),
 // Gelöschtes bleibt als Marke (x) erhalten, damit zwei Handys sich einigen können.
 import {today,isD,plus} from './util.js';
-export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','conf'];
+export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','pack','conf'];
 export const S=Object.fromEntries(COLS.map(c=>[c,{}]));
 const RAW={}; // alle Dokumente samt Löschmarken: 'items/abc' -> {...}
 let dbp,onchange=()=>{},onfail=()=>{},chain=Promise.resolve();
@@ -60,6 +60,7 @@ export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1
  if(c==='fragen'){str(o,['t','a','kid'])}if(c==='wo'){str(o,['t','o'])}
  if(c==='essen'){if(!isD(id))return null;str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}
  if(c==='gerichte'){str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}
+ if(c==='pack'){str(o,['n']);o.l=(Array.isArray(o.l)?o.l:[]).filter(i=>i&&i.t).map(i=>({t:String(i.t).slice(0,120),ok:!!i.ok}))}
  if(c==='conf'){if(id!=='main')return null;if(Array.isArray(o.members))o.members=o.members.map(String).slice(0,6);else delete o.members}
  o.u=+o.u||1;return o}
 export async function merge(docs){await snapshot('vor dem Abgleich');let n=0,d=0;for(const[k,v]of Object.entries(docs||{})){if(local(k))continue;const i=k.indexOf('/'),c=k.slice(0,i),id=k.slice(i+1),o=clean(c,id,v);if(!o)continue;const h=RAW[k];if(h&&h.u>=o.u)continue;if(!h&&o.x)continue;

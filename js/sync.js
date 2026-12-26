@@ -26,7 +26,7 @@ export async function scan(video,onstate){await lib('jsQR');const m=await naviga
 const file=(f,d)=>new File([d],f,{type:f.endsWith('.ics')?'text/calendar':f.endsWith('.jpg')?'image/jpeg':'application/json'});
 export const canShare=f=>{try{return!!navigator.canShare?.({files:[f]})}catch{return false}};
 export async function give(name,data){const f=data instanceof Blob?new File([data],name,{type:data.type}):file(name,data);
- if((ios()||/Android/.test(navigator.userAgent))&&canShare(f)){try{await navigator.share({files:[f]});return true}catch(e){return e.name==='AbortError'?false:'fail'}}
+ if((ios()||/Android/.test(navigator.userAgent))&&canShare(f)){const go=()=>navigator.share({files:[f]}).then(()=>true).catch(e=>e.name==='AbortError'?false:e.name==='NotAllowedError'?{again:go}:'fail');return go()}
  if(ios()&&alone())return'fail'; // Downloads frieren installierte Web-Apps auf dem iPhone ein
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
 const toB64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
