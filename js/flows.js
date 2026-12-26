@@ -7,12 +7,14 @@ import {mini,season,scene,sky,phase,SPOT,LIGHT} from './scene.js';
 import {linkCode,base,frames,draw,scan,ios,alone,bundle,give} from './sync.js';
 import {opt} from './forms.js';
 import {zeile} from './zeit.js';
+import {umgebung} from './voll.js';
 export let F=null;
 const X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 const top=t=>`<div class="hd"><h2>${t}</h2><button type="button" class="ib" data-a="fsclose" aria-label="Schließen">${icon('x')}</button></div>`;
 const steps=(i,n)=>`<div class="steps" aria-label="Schritt ${i+1} von ${n}">${Array.from({length:n},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>`;
 const art=k=>`<svg class="art" viewBox="${k==='kind'?'262 120 128 160':'236 200 156 124'}">${SPOT[k].replace(/#fff(?=")/g,k==='kind'||k==='zweit'?'#d9c9e4':'#fff')}</svg>`;
 export function fs(html){$('fsb').innerHTML=html;if(!$('fs').open){$('fs').showModal();$('fsb').focus({preventScroll:true})}$('fs').scrollTop=0;$('fs').append($('toast'));pics($('fsb'))}
+umgebung(fs);
 export function fsClose(){F?.stop?.();F=null;document.body.append($('toast'));if($('fs').open)$('fs').close()}
 export const redraw=()=>F&&({setup,talk,hut,wald,abgleich,denk})[F.n]?.();
 

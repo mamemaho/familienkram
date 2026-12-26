@@ -21,6 +21,7 @@ Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschir
 | `js/rezepte.js` | mitgelieferte Rezepte, Zutaten lesen und zusammenzählen, Rezepttexte sortieren, Woche füllen |
 | `js/teller.js` | gezeichnete Gerichte und der gedeckte Tisch |
 | `js/toolbox.js` | Toolbox: Wäsche-Guide zum Antippen, gemerkte Etiketten |
+| `waesche/`, `flecken/`, `js/solo.js`, `js/voll.js` | Wäsche-Guide und Flecken-Hilfe als eigene Seiten zum Verschicken, ohne App und ohne Speicher |
 | `js/waesche.js` | Pflegezeichen, ihre Bedeutung, Auswertung und Bilder |
 | `js/krank.js` | Fieber und Medikamente: Einträge, Abstände, Kurve, Hinweise für die Praxis |
 | `js/link.js` | Rezept aus einem Link holen und auswerten |
