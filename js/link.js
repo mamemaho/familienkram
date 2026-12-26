@@ -1,5 +1,5 @@
 // Rezept aus einem Link. Eine Web-App darf fremde Seiten nicht selbst öffnen, deshalb liest der Dienst Jina Reader sie vor.
-// Er bekommt nur die Adresse des Rezepts, und nur dann, wenn jemand hier einen Link einfügt.
+// Er bekommt nur die Adresse des Rezepts (und sieht wie jeder Server die IP-Adresse), und nur dann, wenn jemand hier einen Link einfügt.
 const DIENST='https://r.jina.ai/';
 export const nurLink=t=>{t=String(t||'').trim();const m=t.match(/https?:\/\/[^\s<>"')]+/i);if(!m){const o=t.match(/^(?:www\.)?[\w-]+(?:\.[\w-]+)*\.(?:de|at|ch|com|net|org|eu|info|blog|io)\/\S+$/i);return o?'https://'+t:''}const rest=t.replace(m[0],' ').trim();return rest.length<140&&!/\n.*\n/.test(rest)?m[0].replace(/[.,]+$/,''):''};
 // Ohne Anhängsel, die nur zum Verfolgen da sind
@@ -15,7 +15,7 @@ const istR=x=>[].concat(x?.['@type']||[]).some(t=>/(^|\/)Recipe$/.test(t));
 function finde(x,n=0){if(!x||typeof x!=='object'||n>6)return null;if(Array.isArray(x)){for(const y of x){const r=finde(y,n+1);if(r)return r}return null}if(istR(x)&&(x.recipeIngredient||x.ingredients||x.recipeInstructions))return x;for(const k of['@graph','mainEntity','mainEntityOfPage','itemListElement','hasPart'])if(x[k]){const r=finde(x[k],n+1);if(r)return r}return null}
 const lies=t=>{t=t.trim().replace(/^<!--|-->$/g,'').replace(/^\/\*.*?\*\/|\/\*.*?\*\/$/g,'');try{return JSON.parse(t)}catch{try{return JSON.parse(t.replace(/[\u0000-\u001f]+/g,' ').replace(/,\s*([}\]])/g,'$1'))}catch{return null}}};
 const schritte=x=>{if(!x)return[];if(typeof x==='string')return ent(x).split('\n').map(s=>s.trim()).filter(Boolean);if(Array.isArray(x))return x.flatMap(schritte);if(x.itemListElement)return schritte(x.itemListElement);const t=x.text||x.description||x.name;return t?schritte(String(t)):[]};
-export const titel=n=>{n=eins(n).replace(/\s*[|–—]\s*[^|–—]*$/,m=>/rezept|\.de|\.com|küche|lecker|kochen/i.test(m)?'':m).replace(/^rezept(?:\s+für|:)\s+/i,'');const k=n.search(/:\s|\s[-–]\s/);if(k>4&&/rezept|einfach|schnell|lecker|selber|so geht|gelingt|gesund/i.test(n.slice(k)))n=n.slice(0,k);return n.replace(/[\s-]+rezept(?:e)?$/i,'').trim().slice(0,80)};
+export const titel=n=>{n=eins(n).replace(/\s*[|–—]\s*[^|–—]*$/,m=>/rezept|\.de|\.com|küche|lecker|kochen/i.test(m)?'':m).replace(/^rezept(?:\s+für|:)\s+/i,'');const k0=n.match(/^([^:]+):\s.*?([A-ZÄÖÜ][\wäöüß]+)-Rezept/);if(k0&&!/^(?:Original|Lieblings|Familien|Grund|Blitz|Oma|Video)/.test(k0[2])&&!/\s[A-ZÄÖÜ]/.test(k0[1])&&/\s/.test(k0[1]))return k0[2].replace(/(suppe|torte|soße|pfanne|quiche|pizza|lasagne|bowle)n$/i,'$1');const k=n.search(/:\s|\s[-–]\s/);if(k>4&&/rezept|einfach|schnell|lecker|selber|so geht|gelingt|gesund/i.test(n.slice(k)))n=n.slice(0,k);return n.replace(/^.{0,30}\brezept für\s+(?:(?:die|den|das|einen|eine|ein)\s+)?(?:(?:beste|perfekte|leckere|einfache|schnelle)[nrs]?\s+)?/i,'').replace(/[\s-]+rezept(?:e)?$/i,'').trim().slice(0,80)};
 export const zut=s=>eins(s).replace(/^[\s•*▪◦‣–-]+/,'').replace(/\((n|en|e|r|s|er|er\/n)\)/g,(_,x)=>parseFloat(eins(s).replace(',','.'))>1?x.replace(/\/.*/,''):'').replace(/^(\d+)\.0+(?=\s)/,'$1').replace(/^(\d+)\.(\d+)/,'$1,$2').replace(/\s+,/g,',').trim();
 function ausDaten(R){const z=[].concat(R.recipeIngredient||R.ingredients||[]).flatMap(x=>typeof x==='string'?ent(x).split('\n'):[x?.name||'']).map(zut).filter(x=>x&&x.length<200),s=schritte(R.recipeInstructions).map(x=>x.replace(/^(?:schritt\s*)?\d+\s*[.):]\s*/i,'').replace(/\s+/g,' ').trim()).filter(x=>x.length>3&&!/^schritt \d+$/i.test(x));
  const y=[].concat(R.recipeYield??'').map(String).map(t=>t.match(/\d+/)?.[0]).find(Boolean),alles=[R.name,R.keywords,R.recipeCategory].flat().join(' '),b=/\bbaby|beikost|breifrei|\bblw\b/i.test(alles),mo=[R.name,R.description].join(' ').match(/ab\s+(?:dem\s+)?(\d{1,2})\.?\s*(?:lebens)?monat(en)?/i);
@@ -33,10 +33,20 @@ export function ausText(doc){for(const e of doc.querySelectorAll('script,style,n
  return z.length>1?{n,z:[...new Set(z)],s,t:0,p:Math.min(30,+p||0),w:/\bbaby|beikost/i.test(n)?'b':'',ab:0,note:''}:null}
 export function auswerten(html){const doc=new DOMParser().parseFromString(html,'text/html');for(const e of doc.querySelectorAll('script[type*="ld+json"]')){const R=finde(lies(e.textContent));if(R){const r=ausDaten(R);if(r.z.length>1||r.s.length>1)return r}}return ausText(doc)}
 
+// Lange Absätze in Häppchen zum Abhaken teilen, immer an Satzenden
+const KURZ=/(?:^|[\s(])(?:ca|min|std|ggf|evtl|bzw|inkl|mind|max|z\.\s?B|B|EL|TL|Pck|Nr|\d+)\.$/i;
+export const teile=s=>{
+  if(s.length<=220)return[s];
+  const o=[];let l='',a=0;const re=/[.!?]\s+(?=[A-ZÄÖÜ])/g;const satz=[];
+  for(let m;(m=re.exec(s));){const x=s.slice(a,m.index+1);if(KURZ.test(x))continue;satz.push(x);a=m.index+m[0].length}
+  satz.push(s.slice(a));
+  for(const x of satz){if(l&&(l+' '+x).length>170){o.push(l);l=x}else l=l?l+' '+x:x}
+  if(l)o.push(l);return o};
+
 /* ---------- Holen ---------- */
 let lauf=0;
 export const halt=()=>{lauf++};
 export async function hole(link){const u=sauber(link),h=zu(u),nr=++lauf;if(!u)return{f:'Das ist kein Link, den die App öffnen kann.'};if(h)return{u,nie:1,f:`${h} lässt sich nicht auslesen. Öffne den Beitrag, kopiere die Beschreibung und füge sie hier ein.`};if(navigator.onLine===false)return{u,f:'Du bist gerade offline. Der Link ist unten eingetragen, probier es später noch einmal.'};
  const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);try{const a=await fetch(DIENST+u,{headers:{'X-Return-Format':'html'},credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal});if(nr!==lauf)return{weg:1};if(a.status===429)return{u,f:'Der Lesedienst ist gerade überlastet. Versuch es in einer Minute noch einmal.'};if(!a.ok)return{u,f:`${seite(u)} lässt sich gerade nicht lesen.`};
-  const x=await a.text();if(nr!==lauf)return{weg:1};const r=auswerten(x.slice(0,6e6));if(!r||r.z.length<2&&r.s.length<2)return{u,f:`Auf ${seite(u)} hat die App kein Rezept gefunden. Manche Seiten sperren das Auslesen.`};r.z=r.z.slice(0,60);r.s=r.s.slice(0,40).map(s=>s.slice(0,1200));r.url=u;return{u,r}}
+  const x=await a.text();if(nr!==lauf)return{weg:1};const r=auswerten(x.slice(0,6e6));if(!r||r.z.length<2&&r.s.length<2)return{u,f:`Auf ${seite(u)} hat die App kein Rezept gefunden. Manche Seiten sperren das Auslesen.`};r.z=r.z.slice(0,60);r.s=r.s.flatMap(teile).slice(0,40).map(s=>s.slice(0,1200));r.url=u;return{u,r}}
  catch{return nr!==lauf?{weg:1}:{u,f:c.signal.aborted?'Das dauert zu lange. Versuch es später noch einmal.':'Der Lesedienst ist nicht erreichbar.'}}finally{clearTimeout(t)}}

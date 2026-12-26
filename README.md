@@ -2,7 +2,7 @@
 
 Eine App für Eltern in Elternzeit und im Job, die mitdenkt: Termine, Einkauf, Kind, Papierkram und faire Aufteilung. Sie läuft offline vom Startbildschirm.
 
-Alle Einträge liegen nur auf dem jeweiligen Gerät (IndexedDB). Es gibt weder Konto noch Server. Einzige Verbindung nach außen: Wer einen Rezept-Link einfügt, lässt ihn vom Dienst [Jina Reader](https://jina.ai/reader) öffnen. Er bekommt nur die Adresse des Rezepts. Zwei Handys gleichen sich per QR-Code oder Datei ab.
+Alle Einträge liegen nur auf dem jeweiligen Gerät (IndexedDB). Es gibt weder Konto noch Server. Einzige Verbindung nach außen: Wer einen Rezept-Link einfügt, lässt ihn vom Dienst [Jina Reader](https://jina.ai/reader) öffnen. Er bekommt die Adresse des Rezepts und sieht die IP-Adresse, aber keine Einträge. Zwei Handys gleichen sich per QR-Code oder Datei ab.
 
 ## Installieren
 
