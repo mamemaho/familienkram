@@ -23,7 +23,7 @@ header .w{position:relative;padding-top:calc(8px + env(safe-area-inset-top))}
 .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:14px}svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ib svg{width:23px;height:23px}
 .scene,.mini,.art{stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter}
 #sub{margin:4px 0 0;font-weight:600;max-width:30ch}header.small #sub{max-width:24ch}
-#lights{position:absolute;left:max(14px,calc(50% - 244px));bottom:22px;background:#2a1233cc;color:#fff;font-weight:700;font-size:13px;border-radius:16px;padding:6px 12px;min-height:32px}
+#lights{display:inline-flex;align-items:center;gap:7px;margin-top:10px;background:#ffffff26;color:#fff;font-weight:700;font-size:14px;border-radius:18px;padding:6px 14px 6px 11px;min-height:36px}#lights::before{content:"";width:9px;height:9px;border-radius:50%;background:#ffcb3d;box-shadow:0 0 0 4px #ffcb3d55}
 @keyframes snow{to{transform:translate(-14px,370px)}}@keyframes tw{50%{opacity:.25}}@keyframes cl{to{transform:translateX(60px)}}@keyframes smoke{0%{transform:none;opacity:.6}100%{transform:translate(16px,-44px) scale(1.5);opacity:0}}@keyframes sway{50%{transform:rotate(4deg)}}@keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.9)}100%{transform:scale(1)}}@keyframes steam{50%{transform:translateY(-5px)}}
 .tw{animation:tw 3.5s ease-in-out infinite}.cl{animation:cl 60s ease-in-out infinite alternate}.smoke{animation:smoke 6.600s linear infinite;transform-box:fill-box;transform-origin:center}.sway{animation:sway 5s ease-in-out infinite}.sway.b{animation-duration:6.500s;animation-delay:-2s}.pop{animation:pop .7s cubic-bezier(.3,1.6,.5,1)}.steam{animation:steam 4s ease-in-out infinite}
 

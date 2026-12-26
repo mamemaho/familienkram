@@ -15,6 +15,9 @@ export const GS=['Idee finden','Besorgen','Einpacken'];
 export const REP={'':'Einmalig',d1:'Jeden Tag',w1:'Jede Woche',w2:'Alle 2 Wochen',m1:'Jeden Monat',m3:'Alle 3 Monate',m6:'Alle 6 Monate',m12:'Jedes Jahr'};
 export const OCC=['Geburtstag','Weihnachten','Nikolaus','Ostern','Muttertag','Vatertag','Valentinstag','Hochzeitstag','Hochzeit','Taufe','Geburt','Einschulung','Sonstiges'];
 export const ONCE=['Hochzeit','Taufe','Geburt','Einschulung','Sonstiges'], AUTO=['Weihnachten','Nikolaus','Ostern','Muttertag','Vatertag','Valentinstag'];
+export const PAYER={'':'Offen',kv:'Krankenversicherung',beihilfe:'Beihilfe',beide:'Krankenversicherung und Beihilfe',job:'Arbeitgeber',steuer:'Finanzamt, für die Steuer sammeln',nein:'Niemand'};
+// Schritte einer Sache: Rechnungen ohne Erstattung enden nach dem Bezahlen
+export const stepsOf=e=>e.cat==='geld'&&(e.payer==='nein'||e.payer==='steuer')?['Bezahlen']:CAT[e.cat]?.s||[];
 export const KK={gkv:'gesetzlich',pkv:'privat',beihilfe:'Beihilfe und privat',mix:'gemischt'};
 export const GIFT={BW:'0761 19240',BY:'089 19240',BE:'030 19240',BB:'030 19240',HB:'0551 19240',HH:'0551 19240',NI:'0551 19240',SH:'0551 19240',HE:'06131 19240',RP:'06131 19240',SL:'06131 19240',NW:'0228 19240',MV:'0361 730730',SN:'0361 730730',ST:'0361 730730',TH:'0361 730730'};
 

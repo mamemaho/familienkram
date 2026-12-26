@@ -1,6 +1,6 @@
 // Eingabeblätter von unten
 import {$,esc,icon,D,today,plus,mon,isD,fmt,dm,eur,num,nid,LAND,months,holi} from './util.js';
-import {CAT,REP,OCC,AUTO,KK,parse,IDEAS,nextOcc,ageOn,GR,DISH,FIRST,DOCS,PLAN,BRIEF} from './content.js';
+import {PAYER,CAT,REP,OCC,AUTO,KK,parse,IDEAS,nextOcc,ageOn,GR,DISH,FIRST,DOCS,PLAN,BRIEF} from './content.js';
 import {S,all,conf,dev,put,patch,setConf,setDev,photoUrl,photoPut,snaps,dirty} from './store.js';
 import {members,me,named,kids,kid,owner,st,av,pics,refs,NOT,land,entries} from './views.js';
 import {shrink,ios,alone} from './sync.js';
@@ -20,6 +20,7 @@ export function itemForm(id,pre={}){const o=S.items[id]||{},i={cat:st.tab==='pla
  <div class="two"><label>Bereich<select id="cat">${opt(Object.entries(CAT).map(([k,c])=>[k,c.n]),i.cat)}</select></label><label>Wer denkt dran?<select id="who">${whoOpt(i.who||'')}</select></label></div>
  <label id="l_step">Nächster Schritt<select id="step"></select></label>
  <label id="l_amount">Betrag in Euro<input id="amount" inputmode="decimal" value="${i.amount?String(i.amount).replace('.',','):''}"></label>
+ <label id="l_payer">Wer erstattet?<select id="payer">${opt(Object.entries(PAYER),i.payer||'')}</select></label>
  <div id="l_pics"><label class="btn" style="margin-top:14px">Foto hinzufügen<input type="file" accept="image/*" multiple data-pics></label><div class="pics" id="pics"></div></div>
  <label id="l_supply">Packung reicht für wie viele Tage?<input id="supply" type="number" min="1" max="400" inputmode="numeric" value="${esc(i.supply||'')}" placeholder="90, dann meldet sie sich 10 Tage vorher"></label>
  <label>Wiederholen<select id="repeat">${opt(Object.entries(REP),i.repeat||'')}</select></label>
@@ -28,7 +29,7 @@ export function itemForm(id,pre={}){const o=S.items[id]||{},i={cat:st.tab==='pla
 export async function drawPics(){const b=$('pics');if(!b)return;b.innerHTML=sheet.pics.map(p=>`<button type="button" data-a="picopen" data-id="${p}"><img data-pic="${p}" alt="Foto"></button>`).join('');pics(b)}
 export function sync(){if(sheet?.kind==='cal'){const c=$('calq');if(c)c.textContent=sheet.count?.()||''}
  if(sheet?.kind==='fest'){$('l_date').hidden=AUTO.includes($('occ').value);$('l_ny').hidden=$('occ').value!=='Geburtstag'}
- if(sheet?.kind!=='item')return;const c=$('cat').value,s=CAT[c].s;$('l_step').hidden=!s.length;const v=$('step').value||sheet.step||0;$('step').innerHTML=opt(s.map((x,i)=>[String(i),x]),String(Math.min(v,Math.max(0,s.length-1))));$('l_amount').hidden=c!=='geld'&&c!=='kleid';$('l_pics').hidden=c!=='geld'&&c!=='medi'&&c!=='amt';$('l_supply').hidden=c!=='medi'}
+ if(sheet?.kind!=='item')return;const c=$('cat').value,s=CAT[c].s;$('l_step').hidden=!s.length;const v=$('step').value||sheet.step||0;$('step').innerHTML=opt(s.map((x,i)=>[String(i),x]),String(Math.min(v,Math.max(0,s.length-1))));$('l_amount').hidden=c!=='geld'&&c!=='kleid';$('l_payer').hidden=c!=='geld';$('l_pics').hidden=c!=='geld'&&c!=='medi'&&c!=='amt';$('l_supply').hidden=c!=='medi'}
 export function live(e){if(sheet?.kind==='item'){if(e.target.id!=='title')touched[e.target.id]=1;else if(!sheet.id){const p=parse(e.target.value);for(const k of['date','time','cat'])if(p[k]&&!touched[k])$(k).value=p[k];if(p.amount&&!touched.amount)$('amount').value=String(p.amount).replace('.',',')}
   if(!sheet.id&&!touched.who){const w=owner(CAT[$('cat').value].h);if(w)$('who').value=w}}sync()}
 
@@ -73,5 +74,5 @@ export async function setForm(){const s=await snaps(),c=conf(),bk=dev().bk;show(
  <h3 style="margin-top:30px">Weitergeben</h3><p>Wer den Link öffnet, bekommt eine eigene, leere App. Eure Einträge sind nicht dabei.</p><div class="bar">${X('appshare','App-Link teilen')}<button type="button" class="btn" id="wipe" data-a="wipe">Alle Daten löschen</button></div>
  <details style="margin-top:20px"><summary>Woher die Angaben kommen</summary><p class="soft">U-Untersuchungen: Kinder-Richtlinie des G-BA. Zahnvorsorge Z1 bis Z6: Früherkennungsrichtlinie des G-BA. Impfungen: STIKO 2026. Beikost: Netzwerk Gesund ins Leben. Kindererziehungszeiten: Deutsche Rentenversicherung. Elternzeit: BEEG, Familienportal des Bundes. Teilzeit: § 8 TzBfG. Private Kindernachversicherung: § 198 VVG. Steuerpflicht bei Elterngeld: Finanzverwaltung NRW. Giftnotruf: Giftinformationszentren der Länder. Stand Dezember 2026, ohne Gewähr. Die App ersetzt keine ärztliche, rechtliche oder steuerliche Beratung.</p></details>`)}
 export function calForm(count){show('cal','',`${hd('In den Handykalender')}<p>Mit Erinnerung: bei Uhrzeit zwei Stunden vorher, sonst morgens um neun, bei Festen zusätzlich eine Woche vorher.</p>
- <label class="ck"><input type="checkbox" id="x_items" checked>Termine und Aufgaben mit Datum</label><label class="ck"><input type="checkbox" id="x_feste" checked>Geburtstage und Feste</label><label class="ck"><input type="checkbox" id="x_u">Vorsorge und Impfungen</label><label class="ck"><input type="checkbox" id="x_new" checked>Nur was neu oder geändert ist</label><p id="calq" style="font-weight:700"></p>
+ <label class="ck"><input type="checkbox" id="x_items" checked>Termine und Aufgaben mit Datum</label><label class="ck"><input type="checkbox" id="x_feste" checked>Geburtstage und Feste</label><label class="ck"><input type="checkbox" id="x_u">Vorsorge und Impfungen</label>${members().length>1?'<label class="ck"><input type="checkbox" id="x_t" checked>Jede Woche ans Wochengespräch erinnern</label>':''}<label class="ck"><input type="checkbox" id="x_new" checked>Nur was neu oder geändert ist</label><p id="calq" style="font-weight:700"></p>
  <div class="bar">${X('calsave','Weiter','','go')}</div><p class="soft">Spätere Änderungen übernimmt der Kalender nicht von selbst. Wird er mit iCloud oder Google abgeglichen, liegen die Termine auch dort.</p>`);sheet.count=count;sync()}

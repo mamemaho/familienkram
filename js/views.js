@@ -1,6 +1,6 @@
 // Ansichten: jede Funktion liefert HTML für ihren Reiter
 import {$,esc,icon,D,iso,today,now,plus,mon,diff,isD,fmt,dm,long,rel,eur,eur0,monday,week,months,pl,list,holi,LAND,I} from './util.js';
-import {CAT,GS,PLAN,SIZE,SET,sizeAt,ahead,HUT,HUTS,GR,FREQ,GIFT,KK,nextOcc,ageOn,ONCE,FIRST,DOCS,DISH,PACK,TAKE,LINK} from './content.js';
+import {stepsOf,CAT,GS,PLAN,SIZE,SET,sizeAt,ahead,HUT,HUTS,GR,FREQ,GIFT,KK,nextOcc,ageOn,ONCE,FIRST,DOCS,DISH,PACK,TAKE,LINK} from './content.js';
 import {S,all,conf,dev,dirty,photoUrl} from './store.js';
 import {scene,sky,skyTop,phase,season,SPOT,LIGHT,MAX,mini,WHO,ANY} from './scene.js';
 
@@ -22,7 +22,7 @@ export const ic=(k,i)=>`<span class="ic" style="--c:var(--${k})">${icon(i||(k===
 /* ---------- Daten zusammenführen ---------- */
 export const refs=()=>new Set(all('items').map(i=>i.ref).filter(Boolean));
 export function entries(){const T=today(),out=[];
- for(const i of all('items'))if(!i.done)out.push({...i,k:'i',next:CAT[i.cat]?.s[i.step||0]});
+ for(const i of all('items'))if(!i.done)out.push({...i,k:'i',next:stepsOf(i)[i.step||0]});
  for(const f of all('feste')){const d=nextOcc(f);if(!d||d<T)continue;const s=f.cycle===d?f.step||0:0,n=diff(d,T);out.push({k:'f',id:f.id,cat:'geschenk',title:`${f.occ}: ${f.name}`,name:f.name,date:d,step:s,next:GS[s],days:n,age:ageOn(f,d)})}
  return out.sort((a,b)=>(a.date||'9')+(a.time||'99')<(b.date||'9')+(b.time||'99')?-1:1)}
 export function planOpen(until=21){const T=today(),R=refs(),o=[];for(const c of kids())for(const p of PLAN(c.birth)){if(R.has(c.id+':'+p.k)||p.s>plus(T,until)||(p.tol||p.e)<T)continue;o.push({...p,id:c.id+':'+p.k,kid:c})}return o}
@@ -32,20 +32,20 @@ export function weekLog(m=monday(today())){const e=plus(m,6);return all('log').f
 export const lights=l=>l.map(x=>{const i=members().indexOf(x.w);return i<0?ANY:WHO[i%4]});
 export const wname=n=>{const l=LIGHT[season(now())];return`${n} ${l[n===1?0:1]}`};
 
-export function row(e,nd){const c=`--c:var(--${e.cat})`,m=[],T=today();
+export function row(e,nd){const c=`--c:var(--${e.cat})`,m=[],T=today(),past=e.date===T&&e.time&&!e.done&&e.time<now().toTimeString().slice(0,5);
  if(e.done)m.push('Erledigt'+(e.doneAt?' '+fmt(e.doneAt,dm):'')+(e.by?` von ${esc(e.by)}`:''));
- else if(e.date){if(nd!==true)m.push(`<span class="${e.date<T&&e.k==='i'?'late':''}">${rel(e.date)}</span>`+(e.time?`, ${esc(e.time)} Uhr`:''));else if(e.time)m.push(`${esc(e.time)} Uhr`)}
+ else if(e.date){if(past)m.push(`War um ${esc(e.time)} Uhr`);else if(nd!==true)m.push(`<span class="${e.date<T&&e.k==='i'?'late':''}">${rel(e.date)}</span>`+(e.time?`, ${esc(e.time)} Uhr`:''));else if(e.time)m.push(`${esc(e.time)} Uhr`)}
  if(e.age)m.push(e.age);if(e.amount)m.push(eur(e.amount));if(e.repeat||e.supply)m.push('wiederkehrend');if(e.pics?.length)m.push(pl(e.pics.length,'Foto','Fotos'));if(e.note)m.push(esc(e.note.length>54?e.note.slice(0,52)+'…':e.note));
- const n=CAT[e.cat]?.s.length||0,part=e.k==='i'&&!e.done&&e.next,lead=e.k==='f'?ic('geschenk'):`<button class="tick ${e.done?'on':''} ${part?'part':''}" style="${c}${part?`;--f:${Math.round((e.step||0)/n*100)}%`:''}" data-a="${part?'stepi':'done'}" data-id="${esc(e.id)}" aria-label="${part?`${esc(e.next)}: ${esc(e.title)}, erledigt`:`${esc(e.title)} ${e.done?'wieder öffnen':'erledigt'}`}"></button>`;if(part)m.unshift(`<strong>${e.next}</strong>`);
+ const n=stepsOf(e).length,part=e.k==='i'&&!e.done&&e.next,lead=e.k==='f'?ic('geschenk'):`<button class="tick ${e.done?'on':''} ${part?'part':''}" style="${c}${part?`;--f:${Math.round((e.step||0)/n*100)}%`:''}" data-a="${part?'stepi':'done'}" data-id="${esc(e.id)}" aria-label="${part?`${esc(e.next)}: ${esc(e.title)}, erledigt`:`${esc(e.title)} ${e.done?'wieder öffnen':'erledigt'}`}"></button>`;if(part)m.unshift(`<strong>${e.next}</strong>`);
  return`<li class="row ${e.done?'isdone':''}">${lead}<button class="main" data-a="open${e.k}" data-id="${esc(e.id)}"><b>${esc(e.title)}</b><small>${m.join(' · ')||esc(CAT[e.cat]?.k||CAT[e.cat]?.n)}</small></button><span>${e.k==='f'&&e.next?`<button class="next" data-a="stepf" data-id="${esc(e.id)}">${e.next}</button>`:''}${e.k==='i'&&!e.done&&named()?`<button class="avb" data-a="whonext" data-id="${esc(e.id)}" aria-label="Zuständig: ${esc(e.who||'niemand')}, ändern">${av(e.who)}</button>`:''}</span></li>`}
 const rows=(l,nd)=>`<ul class="rows">${l.map(e=>row(e,nd===true)).join('')}</ul>`;
 const block=(t,l)=>l.length?`<h2>${t}</h2>${rows(l)}`:'';
 
 /* ---------- Kopf ---------- */
 let headKey='';
-export function head(title,sub,big,spot){$('ttl').textContent=title;$('sub').textContent=sub;const p=phase(),L=big?lights(weekLog()):[],key=[big,spot,p,L.join(),now().getMonth()].join();
+export function head(title,sub,big,spot){$('ttl').textContent=title;$('sub').textContent=sub;const p=phase(),L=big?lights(weekLog()):[],key=[big,spot,p,L.join(),now().getMonth(),members().length,named()].join();
  $('hd').className=big?'big':'small';$('lights').hidden=!big;if(big)$('lights').textContent=L.length?`${wname(L.length)} diese Woche`:'Euer Baum wartet';
- if(key===headKey)return;headKey=key;$('hd').style.background=sky(p);document.documentElement.style.setProperty('--sky',skyTop(p));$('sc').innerHTML=scene({lights:L,pop:big?st.pop:-1,p,small:!big,extra:spot?SPOT[spot]:''});st.pop=-1;document.querySelector('meta[name=theme-color]').content=skyTop(p)}
+ if(key===headKey)return;headKey=key;$('hd').style.background=sky(p);document.documentElement.style.setProperty('--sky',skyTop(p));$('sc').innerHTML=scene({people:big?(named()&&other()?2:1):0,lights:L,pop:big?st.pop:-1,p,small:!big,extra:spot?SPOT[spot]:''});st.pop=-1;document.querySelector('meta[name=theme-color]').content=skyTop(p)}
 
 /* ---------- Heute ---------- */
 const hello=()=>{const h=now().getHours();return h<5?'Noch wach':h<11?'Guten Morgen':h<18?'Hallo':h<22?'Guten Abend':'Gute Nacht'};
@@ -69,7 +69,8 @@ function heute(){const T=today(),E=entries().filter(e=>e.k==='i'),m=me(),due=E.f
  if(!conf().setup)o+=`<div class="card rose" style="margin-top:16px"><h3>${all('items').length||kids().length?'Neu: Die App denkt jetzt mit':'Willkommen bei Familienkram'}</h3><p>${all('items').length||kids().length?'Eine Minute für Namen, Kind und Elternzeit, dann weiß sie, was bei euch wann dran ist. Eure Einträge sind alle noch da.':'Eine Minute für Namen, Kind und Elternzeit. Danach weiß die App, was bei euch wann dran ist.'}</p><div class="bar">${btn('setup','Los geht’s','','go')}</div></div>`;
  const s=shops();
  o+=`<h2>${n?n>3?'Drei Dinge reichen':'Heute dran':'Heute ist nichts fällig'}</h2>`+(n?rows(st.more?mine:mine.slice(0,3)):`<div class="card mint"><p style="margin:0">${E.length?'Alles Wichtige ist erledigt oder verteilt. Genieß die Luft.':'Tippe auf das Plus und schreib, was dir im Kopf herumgeht.'}</p></div>`);
- if(n>3)o+=`<div class="bar">${btn('more',st.more?'Weniger zeigen':n-3===1?'Noch eine Sache':`Noch ${n-3} Sachen`,'','sm')}</div>`;
+ const eve=now().getHours()>=17||now().getHours()<4,soft=mine.filter(e=>!e.time);if(n>3||(eve&&soft.length))o+=`<div class="bar">${n>3?btn('more',st.more?'Weniger zeigen':n-3===1?'Noch eine Sache':`Noch ${n-3} Sachen`,'','sm'):''}${eve&&soft.length?btn('enough','Genug für heute','','sm'):''}</div>`;
+ if(eve&&kids().length&&!all('momente').some(x=>x.d===T))o+=`<div class="card peach" style="margin-top:12px"><h3>Was war heute schön?</h3><form id="nf" class="two" style="grid-template-columns:1fr auto;margin-top:10px" autocomplete="off"><input id="nice" maxlength="300" aria-label="Was war heute schön?" placeholder="Ein Satz genügt"><button class="btn dk">Merken</button></form></div>`;
  if(theirs.length)o+=`<h2 class="sp" style="justify-content:flex-start">${av(theirs[0].who)} ${esc(new Set(theirs.map(t=>t.who)).size===1?theirs[0].who+' kümmert sich':'Andere kümmern sich')}</h2>`+rows(theirs);
  if(s)o+=`<button class="info" data-a="tab" data-id="einkauf">${icon('cart')}<span>${esc(s)}</span></button>`;
  o+=specials(T);
@@ -110,15 +111,17 @@ function aufgaben(E){const T=today(),f=i=>(st.cat==='alle'||i.cat===st.cat)&&(!s
  if(dn.length)o+=`<div class="bar">${btn('showdone',st.done?'Erledigte ausblenden':`${dn.length} erledigte zeigen`)}</div>`+(st.done?`<div style="margin-top:12px">${rows(dn.slice(0,80).map(i=>({...i,k:'i'})))}</div>`:'');
  return o}
 function papier(E){const T=today(),y=T.slice(0,4),G=E.filter(e=>e.cat==='geld'),s=n=>G.filter(i=>(i.step||0)===n&&i.amount),sum=l=>l.reduce((a,i)=>a+(+i.amount||0),0);
- let o=`<div class="sum">${[['zu bezahlen',0],['einzureichen',1],['Erstattung offen',2]].map(([n,i])=>`<div><b>${eur(sum(s(i)))}</b><span>${n}</span></div>`).join('')}</div><div class="bar">${btn('bill','Rechnung erfassen','','go')}${s(1).length>1?btn('billall',`Alle ${s(1).length} einreichen`):''}</div>`;
+ let o=`<div class="sum">${[['zu bezahlen',0],['einzureichen',1],['Erstattung offen',2]].map(([n,i])=>`<div><b>${eur(sum(s(i)))}</b><span>${n}</span></div>`).join('')}</div><div class="bar">${btn('bill','Rechnung erfassen','','go')}${G.some(i=>i.step===1&&i.pics?.length)?btn('billshare','Fotos zum Einreichen schicken'):''}${s(1).length>1?btn('billall',`${s(1).length} als eingereicht markieren`):''}</div>`;
  for(const[t,n]of[['Bezahlen',0],['Einreichen',1],['Erstattung prüfen',2]])o+=block(t,G.filter(i=>(i.step||0)===n));
  if(!G.length)o+=`<div class="card tint" style="margin-top:16px"><p style="margin:0">Fotografier Rechnungen direkt beim Öffnen des Briefs. Dann geht keine mehr verloren, und du siehst, was noch zurückkommt.</p></div>`;
- if(/pkv|mix/.test(conf().kk||'')){const c=conf(),Y=all('items').filter(i=>i.cat==='geld'&&i.amount&&(i.created||i.date||'').slice(0,4)===y&&i.payer!=='nein'),t=sum(Y),back=Math.max(0,t-(+c.sb||0));
+ if(/pkv|mix/.test(conf().kk||'')){const c=conf(),Y=all('items').filter(i=>i.cat==='geld'&&i.amount&&(i.created||i.date||'').slice(0,4)===y&&(!i.payer||i.payer==='kv'||i.payer==='beide')),t=sum(Y),back=Math.max(0,t-(+c.sb||0));
   o+=`<h2>Einreichen oder Rückerstattung?</h2><div class="card">${c.bre?`<p style="margin-top:0">${y} bisher <b>${eur(t)}</b> an Rechnungen. Abzüglich Selbstbeteiligung bringt Einreichen etwa <b>${eur0(back)}</b>, die Beitragsrückerstattung <b>${eur0(c.bre)}</b>.</p><p><b>${back>c.bre?'Einreichen lohnt sich.':'Noch lohnt es sich zu warten.'}</b></p>`:'<p style="margin-top:0">Trag Selbstbeteiligung und mögliche Beitragsrückerstattung ein, dann rechnet die App mit.</p>'}<p class="soft">Vereinfachte Rechnung ohne Beihilfe, Steuer und Tarifdetails.</p><div class="bar">${btn('breform',c.bre?'Werte ändern':'Einrichten')}</div></div>`}
+ const tax=all('items').filter(i=>i.cat==='geld'&&i.payer==='steuer'),ty=[...new Set(tax.map(i=>(i.doneAt||i.date||i.created||'').slice(0,4)))].filter(Boolean).sort().reverse();
+ if(ty.length)o+=`<h2>Belege für die Steuer</h2><ul class="rows">${ty.map(q=>{const l=tax.filter(i=>(i.doneAt||i.date||i.created||'').slice(0,4)===q);return`<li class="row">${ic('geld')}<button class="main" data-a="tax" data-id="${q}"><b>${q}: ${eur(sum(l))}</b><small>${pl(l.length,'Beleg','Belege')}, antippen zum Verschicken</small></button><span></span></li>`}).join('')}</ul>`;
  o+='<h2>Elternzeit</h2>';const ez=kids().flatMap(k=>(k.ez||[]).map((e,i)=>({...e,k,i})));
  if(ez.length){const a=ez.map(e=>e.start).sort()[0],b=ez.map(e=>e.end||plus(e.start,365)).sort().pop(),w=Math.max(30,diff(b,a));o+=`<div class="card">${ez.map(e=>{const z=e.end||b,l=diff(z,T),run=e.start<=T&&z>=T,wks=e.start<mon(e.k.birth,36)?7:13;return`<button class="main" data-a="openez" data-id="${esc(e.k.id)}:${e.i}"><span class="sp"><b>${esc(e.who||'Elternzeit')}</b><small>${fmt(e.start,dm)} bis ${e.end?fmt(e.end,dm):'offen'}</small></span><div class="tl"><i style="left:${diff(e.start,a)/w*100}%;width:${Math.max(3,diff(z,e.start)/w*100)}%;background:var(--p${Math.max(0,members().indexOf(e.who))%4})"></i>${T>=a&&T<=b?`<u style="left:${diff(T,a)/w*100}%"></u>`:''}</div><small>${run?`läuft, noch ${pl(l,'Tag','Tage')}`:e.start>T?`Anmelden bis ${fmt(plus(e.start,-wks*7),dm)}`:'vorbei'}</small></button>`}).join('<hr style="border:0;border-top:1px solid var(--line)">')}</div>`}
  else o+=`<div class="card tint"><p style="margin:0">Mit Beginn und Ende rechnet die App alle Fristen aus: Anmeldung, Teilzeitantrag, Rückkehrgespräch, Resturlaub, Steuer.</p></div>`;
- o+=`<div class="bar">${btn('ez','Elternzeit eintragen')}</div><h2>Briefe, die schon fast fertig sind</h2><div class="card"><p style="margin-top:0">Elternzeit, Teilzeit, Kind krank, Erstattung nachfragen: Namen und Daten sind eingesetzt, du liest nur noch drüber.</p><div class="bar">${btn('briefe','Vorlagen ansehen')}</div></div><h2>Wo liegt was?</h2>`;const W=all('wo').sort((a,b)=>a.t<b.t?-1:1);
+ o+=`<div class="bar">${btn('ez','Elternzeit eintragen')}<a class="btn" href="https://familienportal.de/familienportal/meta/egr" target="_blank" rel="noopener">Offizieller Elterngeldrechner</a></div><h2>Briefe, die schon fast fertig sind</h2><div class="card"><p style="margin-top:0">Elternzeit, Teilzeit, Kind krank, Erstattung nachfragen: Namen und Daten sind eingesetzt, du liest nur noch drüber.</p><div class="bar">${btn('briefe','Vorlagen ansehen')}</div></div><h2>Wo liegt was?</h2>`;const W=all('wo').sort((a,b)=>a.t<b.t?-1:1);
  if(W.length)o+=`<ul class="rows">${W.map(x=>`<li class="row"><span class="ic" style="--c:var(--amt)">${icon('doc')}</span><button class="main" data-a="wo" data-id="${esc(x.id)}"><b>${esc(x.t)}</b><small>${esc(x.o)}</small></button></li>`).join('')}</ul>`;
  else o+='<p class="soft">Damit ihr beide die Geburtsurkunde findet, auch wenn es eilt.</p>';
  return o+`<div class="bar">${btn('wo','Hinzufügen')}</div>`}
