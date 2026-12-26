@@ -1,7 +1,7 @@
 // Speicher auf dem Gerät: IndexedDB. Jeder Eintrag trägt den Zeitpunkt der letzten Änderung (u),
 // Gelöschtes bleibt als Marke (x) erhalten, damit zwei Handys sich einigen können.
 import {today,isD,plus} from './util.js';
-export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','pack','tag','etikett','merk','conf'];
+export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','gabe','pack','tag','etikett','merk','conf'];
 export const S=Object.fromEntries(COLS.map(c=>[c,{}]));
 const RAW={}; // alle Dokumente samt Löschmarken: 'items/abc' -> {...}
 let dbp,onchange=()=>{},onfail=()=>{},chain=Promise.resolve();
@@ -29,6 +29,7 @@ const write=(k,d)=>{chain=chain.then(()=>tx('docs','readwrite',s=>d?s.put(d,k):s
 export const settled=()=>chain;
 export function put(c,id,d,u){const k=c+'/'+id;let n;if(d){n=JSON.parse(JSON.stringify(d));delete n.id;delete n.x;n.u=u||Date.now();if(FM(k)){const p=RAW[k]&&!RAW[k].x?RAW[k]:{};n.fu={...p.fu};for(const f of new Set([...Object.keys(n),...Object.keys(p)]))if(f!=='u'&&f!=='fu'&&!same(n[f],p[f]))n.fu[f]=n.u}}else n=RAW[k]?{x:1,u:u||Date.now()}:null;
  if(n)RAW[k]=n;else delete RAW[k];index(k,n);if(c!=='conf')mark(1);onchange(c);return write(k,n)}
+export const has=(c,id)=>!!RAW[c+'/'+id];
 export const patch=(c,id,p)=>put(c,id,{...S[c][id],...p});
 export const setConf=p=>put('conf','main',{...conf(),...p}), setDev=p=>put('conf','device',{...dev(),...p});
 const mark=v=>{try{v?localStorage.fk_dirty='1':localStorage.removeItem('fk_dirty')}catch{}};
@@ -50,7 +51,7 @@ export async function snapBack(key){const t=await tx('snap','readonly',s=>s.get(
  for(const k of new Set([...Object.keys(old),...Object.keys(RAW)])){if(local(k))continue;const a=old[k],b=RAW[k],i=k.indexOf('/');if(JSON.stringify(a)===JSON.stringify(b))continue;n++;put(k.slice(0,i),k.slice(i+1),a&&!a.x?a:null,u)}return n}
 
 /* Ausgabe und Zusammenführen */
-export function dump(days=0){const o={},min=days?Date.now()-days*864e5:0,T=today();for(const[k,d]of Object.entries(RAW)){if(local(k))continue;if(days&&d.x&&d.u<min)continue;if(days&&k.startsWith('items/')&&d.done&&d.u<min)continue;if(days&&k.startsWith('log/')&&d.d<plus(T,-days))continue;if(days&&k.startsWith('essen/')&&k.slice(6,16)<plus(T,-21))continue;if(days&&k.startsWith('tag/')&&(d.t||d.u)<Date.now()-4*864e5)continue;o[k]=d}return o}
+export function dump(days=0){const o={},min=days?Date.now()-days*864e5:0,T=today();for(const[k,d]of Object.entries(RAW)){if(local(k))continue;if(days&&d.x&&d.u<min)continue;if(days&&k.startsWith('items/')&&d.done&&d.u<min)continue;if(days&&k.startsWith('log/')&&d.d<plus(T,-days))continue;if(days&&k.startsWith('essen/')&&k.slice(6,16)<plus(T,-21))continue;if(days&&k.startsWith('gabe/')&&(d.t||d.u)<Date.now()-14*864e5)continue;if(days&&k.startsWith('tag/')&&(d.t||d.u)<Date.now()-4*864e5)continue;o[k]=d}return o}
 const str=(o,l)=>l.forEach(k=>o[k]=o[k]==null?'':String(o[k]).slice(0,4000)),dt=(o,l)=>l.forEach(k=>{if(!isD(o[k]))o[k]=''}),lines=(a,n,m)=>(Array.isArray(a)?a:[]).filter(x=>x!=null&&typeof x!=='object').map(x=>String(x).slice(0,m)).slice(0,n);
 let CATS=[],OCCS=[],REPS=[];export const rules=(a,b,c)=>{CATS=a;OCCS=b;REPS=c};
 export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1,90}$/.test(id)||!x||typeof x!=='object'||Array.isArray(x))return null;const o={...x};if(o.x)return{x:1,u:+o.u||1};
@@ -61,6 +62,9 @@ export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1
  if(c==='momente'){str(o,['t','first','kid']);if(!isD(o.d))return null;o.pic=/^\w+$/.test(o.pic||'')?o.pic:''}
  if(c==='log'){str(o,['t','c','w']);if(!isD(o.d))return null}
  if(c==='tag'){str(o,['kid','k']);o.t=+o.t||0;if(!/^[ewsa]$/.test(o.k)||!o.t)return null}
+ // Älteren Krankheiten fehlt das Ende, eine Liste steckt nur noch in Sicherungen früherer Fassungen
+ if(c==='krank'){str(o,['kid']);if(!isD(o.from))return null;dt(o,['to']);o.log=(Array.isArray(o.log)?o.log:[]).filter(l=>l&&typeof l==='object'&&+l.t&&/^(temp|med|note)$/.test(l.k)).slice(0,400).map(l=>({t:+l.t,k:l.k,v:String(l.v??'').slice(0,200),w:String(l.w??'').slice(0,60)}))}
+ if(c==='gabe'){str(o,['kid','k','v','m','w']);o.t=+o.t||0;o.v=o.v.slice(0,200);o.m=o.m.slice(0,60);if(!/^(temp|med|note)$/.test(o.k)||!o.t||!o.v)return null;for(const[k,z]of[['h',48],['mal',12]])if(+o[k]>0&&+o[k]<=z)o[k]=+o[k];else delete o[k]}
  if(c==='etikett'){str(o,['n','f']);o.s=(Array.isArray(o.s)?o.s:[]).map(String).filter(i=>/^[a-z][a-z0-9]{1,4}$/.test(i)).slice(0,30);if(!o.n||!o.s.length)return null;o.n=o.n.slice(0,60);if(!/^(weiss|bunt|dunkel)?$/.test(o.f))o.f='';o.wo=o.wo?1:0}
  if(c==='fragen'){str(o,['t','a','kid'])}if(c==='wo'){str(o,['t','o'])}
  // Ein Eintrag je Tag und Mahlzeit. Das Abendessen heißt nur wie der Tag, so stammt es aus der ersten Fassung.

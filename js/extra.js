@@ -10,6 +10,7 @@ import {schraenke} from './toolbox.js';
 import {eintrag,amTag,suchtreffer} from './essen.js';
 import {MAHL,ks,kd} from './rezepte.js';
 import {hd,show,opt} from './forms.js';
+import {mittel,wann,abText} from './krank.js';
 const X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 const flat=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
 const line=(a,t,s)=>`<li class="row" style="grid-template-columns:minmax(0,1fr) auto">${a?`<button type="button" class="main" data-a="found" data-id="${esc(a)}">`:'<div class="main">'}<b>${esc(t)}</b><small>${esc(s.filter(Boolean).join(' · '))}</small>${a?'</button>':'</div>'}<span></span></li>`;
@@ -25,7 +26,8 @@ export function results(q){const W=flat(q).split(/\s+/).filter(Boolean),T=today(
  add('Einkaufsliste',all('einkauf').filter(e=>!e.done&&hit(e.t)).map(e=>line('gosub|einkauf:liste',e.t,[e.q||'steht auf der Liste'])));
  add('Essensplan',Object.keys(S.essen).filter(k=>kd(k)>=plus(T,-60)).map(eintrag).filter(e=>e&&hit(e.n,e.r?.z||e.z||[])).sort((a,b)=>a.key<b.key?1:-1).map(e=>line('eopen|'+e.key,e.n,[fmt(kd(e.key)),MAHL[ks(e.key)][1]])));
  add('Rezepte',suchtreffer(hit).map(r=>line('erezept|'+r.id,r.n,[r.w==='b'?'fürs Baby':'',r.t?r.t+' Min.':''])));
- add('Toolbox',[...(hit('Essensplan Wochenplan Toolbox Essen planen Mahlzeiten kochen')?[line('essen|','Essensplan',['Woche für euch und fürs Baby'])]:[]),...(hit('Wäsche-Guide Toolbox Pflegesymbole Waschsymbole Wäschezeichen Etikett waschen Waschmaschine Trockner bügeln bleichen Reinigung')?[line('waesche|','Wäsche-Guide',['Zeichen vom Etikett antippen'])]:[]),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
+ add('Medikamente',kids().flatMap(k=>mittel(k.id).filter(m=>hit(m.n,m.last.m,'Medikament',k.name)).map(m=>line('gosub|kind:krank',m.n,[`zuletzt ${wann(m.last.t)} Uhr`,abText(m)]))));
+ add('Toolbox',[...(kids().length?[['nacht|','Nachtansicht','Dunkel, drei große Knöpfe','Toolbox nachts Nachtmodus dunkel schlafen'],['uebergabe|','Übergabe','Was war, was kommt','Toolbox Babysitter Oma Nachricht'],['gosub|kind:krank','Fieber und Medikamente','Wann gab es was','Toolbox krank Fieber Temperatur Saft Zäpfchen Medikament']].filter(x=>hit(x[1],x[3])).map(x=>line(x[0],x[1],[x[2]])):[]),...(hit('Essensplan Wochenplan Toolbox Essen planen Mahlzeiten kochen')?[line('essen|','Essensplan',['Woche für euch und fürs Baby'])]:[]),...(hit('Wäsche-Guide Toolbox Pflegesymbole Waschsymbole Wäschezeichen Etikett waschen Waschmaschine Trockner bügeln bleichen Reinigung')?[line('waesche|','Wäsche-Guide',['Zeichen vom Etikett antippen'])]:[]),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
  add('Schon geschafft',all('log').filter(l=>hit(l.t,l.w==='beide'?'gemeinsam':l.w)).sort((a,b)=>a.d<b.d?1:-1).slice(0,30).map(l=>line('',l.t,[fmt(l.d,dm)+' '+l.d.slice(0,4),l.w==='beide'?'gemeinsam':l.w])));
  return G.length?G.map(([t,l])=>`<h3 style="margin:20px 2px 8px">${esc(t)}</h3><ul class="rows">${l.slice(0,30).join('')}</ul>`).join(''):`<p>Nichts zu „${esc(q)}“ gefunden.</p><p class="soft">Oft hilft ein kürzeres Wort.</p>`}
 export function suche(){show('suche','',`${hd('Suchen')}<input id="sq" type="search" aria-label="Alles durchsuchen" placeholder="Rezept, Oma, Geburtsurkunde" enterkeyhint="search"><div id="sr" aria-live="polite">${results('')}</div>`);$('sq').focus()}

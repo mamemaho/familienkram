@@ -4,7 +4,7 @@ import {SHOP,stepsOf,PACK,EVERY,CAT,GS,REP,OCC,AUTO,ONCE,PLAN,SET,sizeAt,GR,grp,
 import * as store from './store.js';
 import {S,all,conf,dev,put,patch,setConf,setDev,listen,load,backed,photoPut,photoDel,photoGet} from './store.js';
 import * as V from './views.js';
-import {st,VIEWS,nav,pics,members,me,other,named,kid,kids,owner,refs,openThoughts,thoughts,draft,NOT,LOGK,land} from './views.js';
+import {st,VIEWS,nav,pics,members,me,other,named,kid,kids,owner,refs,openThoughts,thoughts,draft,land} from './views.js';
 import * as Fo from './forms.js';
 import {show,close,fv} from './forms.js';
 import * as Ex from './extra.js';
@@ -12,6 +12,8 @@ import {tags,TAGN,hm,daySum} from './tag.js';
 import * as Fl from './flows.js';
 import * as Tb from './toolbox.js';
 import * as Es from './essen.js';
+import * as Kr from './krank.js';
+import * as N from './nacht.js';
 import {fsClose} from './flows.js';
 import {lock as lockUp,unlock,findGiro,give,bundle,take,noteText,noteTake,shrink,ics,url64,base,ios,alone} from './sync.js';
 import {phase} from './scene.js';
@@ -20,13 +22,13 @@ import {phase} from './scene.js';
 let tT,raf=0;
 export function toast(t,undo,lab='Rückgängig'){const e=$('toast');e.innerHTML=`<span>${esc(t)}</span>`;if(undo){const b=document.createElement('button');b.type='button';b.textContent=lab;b.onclick=()=>{e.hidden=true;undo()};e.append(b)}e.hidden=true;($('sh').open?$('sh'):$('fs').open?$('fs'):document.body).append(e);e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,undo?7000:4000)}
 const keep={};
-function render(){raf=0;const a=document.activeElement,id=a?.id&&$('view').contains(a)?a.id:'',sel=id?[a.selectionStart,a.selectionEnd]:null,v=id?a.value:'';
+function render(){raf=0;Kr.umzug();const a=document.activeElement,id=a?.id&&$('view').contains(a)?a.id:'',sel=id?[a.selectionStart,a.selectionEnd]:null,v=id?a.value:'';
  for(const e of document.querySelectorAll('[data-keep]'))keep[e.dataset.keep]=e.scrollLeft;
  $('view').innerHTML=VIEWS[st.tab]();nav();$('fab').hidden=/einkauf|zweit|tools/.test(st.tab)||(st.tab==='kind'&&/krank|notfall/.test(st.sub.kind));
  for(const e of document.querySelectorAll('[data-keep]')){e.scrollLeft=keep[e.dataset.keep]||0;const o=e.querySelector('.on');if(o&&(o.offsetLeft<e.scrollLeft||o.offsetLeft+o.offsetWidth>e.scrollLeft+e.clientWidth))e.scrollLeft=o.offsetLeft-20}
  if(id&&$(id)){const e=$(id);if('value'in e&&v!=null)e.value=v;e.focus({preventScroll:true});try{sel&&e.setSelectionRange(...sel)}catch{}}
  pics($('view'));try{const n=V.entries().filter(e=>e.k==='i'&&e.date&&e.date<=today()&&(!named()||!e.who||e.who===me()||e.who==='beide')).length;if(navigator.setAppBadge&&globalThis.Notification?.permission==='granted')n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch{}}
-const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{render();if(Fl.F?.n==='denk')Fl.denk()})};
+const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{render();if(N.an()&&$('fs').open)N.zeichne();if(Fl.F?.n==='denk')Fl.denk()})};
 const go=(f)=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const v=document.startViewTransition(()=>{f();render()});for(const p of[v.ready,v.finished])p?.catch(()=>{})}else{f();render()}};
 
 /* ---------- Erledigen ---------- */
@@ -64,11 +66,11 @@ async function toCal(l){if(!l.length)return toast('Nichts Neues für den Kalende
 
 const saveFile=async()=>deliver(`familienkram-sicherung-${today()}.json`,dev().pw?JSON.stringify(await lockUp(await bundle(true),dev().pw)):await bundle(true),async()=>{await backed();toast('Gesichert')},'Als Datei ging es nicht. Bitte „In Notizen sichern“ nutzen.');
 async function restore(f){try{const r=await take(typeof f==='string'?f:await f.text());close();if(r.from)Fl.done(r);else toast(r.n?`${r.n} Einträge übernommen`:'Alles schon auf dem neuesten Stand')}catch(e){if(e.j)Fo.pwAsk(e.j);else toast('Das ist keine Familienkram-Datei.')}}
-const byText=()=>{const k=kid(),n=k.not||{};return`Notfallkarte ${k.name}, geboren ${D(k.birth).toLocaleDateString('de-DE')}\n\n`+NOT.filter(x=>n[x[0]]).map(([key,l])=>`${key==='tel0'&&named()?members()[0]:key==='tel1'&&named()&&members()[1]?members()[1]:l}: ${n[key]}`).join('\n')+`\n\nRettungsdienst 112\nÄrztlicher Bereitschaftsdienst 116117`};
+const byText=()=>{const k=kid();return`Notfallkarte ${k.name}, geboren ${D(k.birth).toLocaleDateString('de-DE')}\n\n${N.karte(k)}\n\nRettungsdienst 112\nÄrztlicher Bereitschaftsdienst 116117`};
 let found=[];
 const curSize=k=>st.size[k.id]||sizeAt(V.kid()?((b,t)=>{let m=0;while(mon(b,m+1)<=t)m++;return m})(k.birth,today()):0)[0];
 const cnt=(c,n)=>{const k=kid(),z=curSize(k),w={...k.kleid?.[z]};w[c]=Math.max(0,(+w[c]||0)+n);patch('kinder',k.id,{kleid:{...k.kleid,[z]:w}})};
-const illness=()=>all('krank').find(x=>x.kid===kid().id&&!x.to);
+const illness=()=>Kr.krank(kid().id);
 
 /* ---------- Essensplan ---------- */
 // Nach einer Änderung zeigt das offene Rezept die neue Lage, der Plan ohnehin
@@ -136,8 +138,13 @@ const A={
  size:i=>{st.size[kid().id]=+i;draw()},minus:c=>cnt(c,-1),plusc:c=>cnt(c,1),buy:()=>{const k=kid(),z=curSize(k),w=k.kleid?.[z]||{},ids=addShop(SET.map(([c,n,t])=>({t:`${n} Größe ${z}`,q:t-(+w[c]||0)})).filter(x=>x.q>0).map(x=>({...x,q:x.q+' Stück'})),'kleid');toast(ids.length?`${ids.length} Sachen auf der Einkaufsliste`:'Steht schon auf der Liste',ids.length?()=>ids.forEach(i=>put('einkauf',i,null)):null)},
  moment:()=>Fo.momentForm(''),openm:i=>Fo.momentForm(i),delm:id=>{const o=S.momente[id];put('momente',id,null);close();toast('Gelöscht',()=>put('momente',id,o))},mshare:id=>{close();Fl.karte(id)},card:()=>Fl.karte(),kartesend:async()=>{const b=await Fl.F.blob?.();if(b)deliver('familienkram-karte.jpg',b)},
  frage:i=>Fo.frageForm(i),fragedone:id=>{const q=S.fragen[id];q.a?patch('fragen',id,{a:''}):patch('fragen',id,{a:'Geklärt'})},delq:id=>{const o=S.fragen[id];put('fragen',id,null);close();toast('Gelöscht',()=>put('fragen',id,o))},
- sickstart:()=>put('krank',nid(),{kid:kid().id,from:today(),log:[]}),sick:k=>Fo.sickForm(k),sickend:()=>{const i=illness();patch('krank',i.id,{to:today()});toast('Schön, dass es besser geht')},sickdel:t=>{const i=illness(),o=i.log;patch('krank',i.id,{log:o.filter(l=>l.t!=t)});toast('Entfernt',()=>patch('krank',i.id,{log:o}))},
- sickshare:()=>{const i=illness();shareText(`${kid().name}, krank seit ${fmt(i.from,dm)}\n`+[...i.log].sort((a,b)=>a.t-b.t).map(l=>`${new Date(l.t).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}: ${l.k==='temp'?l.v+' °C':(LOGK[l.k]?.[0]||'')+' '+l.v}`).join('\n'))},
+ sickstart:()=>Kr.beginnen(kid().id),sick:k=>Kr.form(k),gabe:i=>S.gabe[i]&&Kr.form(i),mittel:n=>Kr.nimm(n),menge:t=>Kr.menge(t),
+ gabedel:i=>{const o=S.gabe[i];put('gabe',i,null);close();toast('Gelöscht',()=>put('gabe',i,o))},
+ sickend:i=>{const l=all('krank').filter(x=>x.kid===i&&!x.to);l.forEach(x=>patch('krank',x.id,{to:today()}));toast('Schön, dass es besser geht',()=>l.forEach(x=>put('krank',x.id,x)))},
+ sickalt:i=>Kr.alt(i),sickweg:i=>{const o=S.krank[i],l=Kr.vonFall(i);put('krank',i,null);l.forEach(e=>put('gabe',e.id,null));close();toast('Gelöscht',()=>{put('krank',i,o);l.forEach(e=>put('gabe',e.id,e))})},
+ sickshare:x=>{const[a,b]=x.split('|');shareText(Kr.text(a,b))},
+ nacht:i=>{if(!N.nacht(i))A.kid()},nachtauto:()=>{const an=dev().nacht?0:1;setDev({nacht:an});N.zeichne();toast(an?'Zwischen 21 und 6 Uhr öffnet sich die App ab jetzt so':'Öffnet sich nicht mehr von selbst')},
+ uebergabe:()=>{if(!N.uebergabe())A.kid()},ueber:v=>N.uebergabe(!!v),uebercopy:()=>copy($('ut').value),
  kt:x=>{const[p,n]=x.split('|'),k=kid(),y=today().slice(0,4),o=k.kt?.[y]||{};patch('kinder',k.id,{kt:{...k.kt,[y]:{...o,[p]:Math.max(0,(o[p]||0)+ +n)}}})},notform:()=>Fo.notForm(),notshare:()=>shareText(byText()),
  ez:()=>kid()?Fo.ezForm(''):Fo.kidForm(''),openez:i=>Fo.ezForm(i),delez:r=>{const[a,n]=r.split(':'),k=S.kinder[a];patch('kinder',a,{ez:k.ez.filter((_,i)=>i!=n)});close();toast('Gelöscht',()=>put('kinder',a,k))},
  wo:i=>Fo.woForm(i),delw:id=>{const o=S.wo[id];put('wo',id,null);close();toast('Gelöscht',()=>put('wo',id,o))},fillt:t=>{$('t').value=t;$('o').focus()},
@@ -165,7 +172,7 @@ const A={
  wipe:async()=>{const e=$('wipe');if(!e.dataset.sure){e.dataset.sure=1;e.textContent='Wirklich alles löschen? Noch einmal tippen';return}await store.wipe();close();st.kid='';toast('Alle Daten sind gelöscht')}
 };
 function rename(n){const old=members();if(JSON.stringify(old)===JSON.stringify(n))return;const M=Object.fromEntries(old.map((o,i)=>[o,n[i]||'']).filter(([a,b])=>a!==b)),r=w=>w in M?M[w]:w;setConf({members:n});
- for(const c of['items','hut','log'])for(const d of all(c)){const k=c==='items'?'who':'w';if(d[k]in M){const v=r(d[k]);v||c!=='hut'?patch(c,d.id,{[k]:v}):put(c,d.id,null)}}for(const k of all('kinder')){const ez=(k.ez||[]).map(e=>({...e,who:r(e.who)||e.who}));if(JSON.stringify(ez)!==JSON.stringify(k.ez||[]))patch('kinder',k.id,{ez})}if(dev().me in M)setDev({me:r(dev().me)||n[0]})}
+ for(const c of['items','hut','log','gabe'])for(const d of all(c)){const k=c==='items'?'who':'w';if(d[k]in M){const v=r(d[k]);v||c!=='hut'?patch(c,d.id,{[k]:v}):put(c,d.id,null)}}for(const k of all('kinder')){const ez=(k.ez||[]).map(e=>({...e,who:r(e.who)||e.who}));if(JSON.stringify(ez)!==JSON.stringify(k.ez||[]))patch('kinder',k.id,{ez})}if(dev().me in M)setDev({me:r(dev().me)||n[0]})}
 function saveFest(keep){const v=fv(),s=Fo.sheet,id=s.id||nid(),o=S.feste[s.id]||{};if(!v.name.trim())return false;if(!AUTO.includes(v.occ)&&!v.date){toast('Bitte noch ein Datum wählen.');return false}put('feste',id,{...o,name:v.name.trim(),occ:v.occ,date:AUTO.includes(v.occ)?'':v.date,noyear:v.noyear,rel:v.rel,budget:num(v.budget)||'',likes:v.likes});if(!keep){if(!s.id){Fo.festForm(id);toast('Gespeichert. Jetzt Ideen sammeln.')}else close()}return true}
 
 $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo.sheet;if(!s)return;const{id,kind}=s;
@@ -182,7 +189,8 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='ez'){if(v.end&&v.end<v.start)return toast('Das Ende liegt vor dem Beginn.');const[a,n]=id?id.split(':'):[v.ezkid||kid().id,''],k=S.kinder[a],l=[...(k.ez||[])];l[n===''?l.length:+n]={who:v.ezwho,start:v.start,end:v.end};patch('kinder',a,{ez:l});close();toast('Gespeichert. Die Fristen kommen von selbst.')}
  if(kind==='moment'){const n=id||nid();put('momente',n,{...S.momente[id],t:v.t.trim(),first:v.first,d:isD(v.d)?v.d:today(),kid:v.mkid??S.momente[id]?.kid??kid()?.id??'',pic:s.pic||''});close();toast('Festgehalten',()=>Fl.karte(n),'Als Karte')}
  if(kind==='frage'){put('fragen',id||nid(),{...S.fragen[id],t:v.t.trim(),a:v.a?.trim()||'',kid:S.fragen[id]?.kid||kid().id});close();toast('Steht auf der Liste für die Praxis')}
- if(kind==='sick'){const i=illness();patch('krank',i.id,{log:[...(i.log||[]),{t:v.tm?+new Date(v.tm):Date.now(),k:id,v:id==='temp'?String(num(v.v)).replace('.',','):v.v.trim(),w:named()?me():''}]});close()}
+ if(kind==='gabe'){const k=Fo.sheet,r=Kr.speichere(v,named()?me():'');if(r.f)return toast(r.f);if(Fo.sheet!==k||!r.d)return;close();const K={...S.kinder[r.kid],id:r.kid},t=`${r.d.k==='temp'?r.d.v+' °C':r.d.k==='med'?r.d.v:'Notiz'}, ${hm(r.d.t)} Uhr`;if(!id&&r.d.k==='temp'&&Kr.rat(K)){Kr.ratBlatt(K);return toast(t,r.weg)}toast(id?'Gespeichert':t,r.weg)}
+ if(kind==='uebergabe'){if(await shareText($('ut').value.trim()))close()}
  if(kind==='not'){patch('kinder',id,{not:Object.fromEntries(NOT.map(([k])=>[k,(v['n_'+k]||'').trim()]))});close();toast('Gespeichert')}
  if(kind==='wo'){put('wo',id||nid(),{t:v.t.trim(),o:v.o.trim()});close()}
  if(kind==='epick'){const q=v.eq.trim();if(!q)return;const w=document.querySelectorAll('#el [data-a="eset"]'),g=[...w].find(b=>b.querySelector('b').textContent.toLowerCase()===q.toLowerCase());g?A.eset(g.dataset.id):A.efrei(q)}
@@ -194,7 +202,7 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='packname'){const n=nid();put('pack',n,{n:v.t.trim(),l:[]});close();Fl.pack(n)}
  if(kind==='extra'){log(v.t.trim(),'haus',v.w);close();if(Fl.F?.n==='wald')Fl.wald(monday(today()))}
  if(kind==='set'){const m=v.mem.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);if(m.length)rename(m);setConf({land:v.land,kk:v.kk,talk:+v.talk});setDev({me:m.includes(v.me)?v.me:m[0]});close();toast('Gespeichert')}});
-$('fm').addEventListener('input',e=>{const t=e.target;if(t.id==='sq')$('sr').innerHTML=Ex.results(t.value);else if(t.id==='eq')Es.tippen(t.value);else if(t.id==='r_w')Es.form2();else if(t.id==='r_ein'){if(t.value.trim().length>24&&(e.inputType==='insertFromPaste'||/\n.*\n/s.test(t.value)))Es.einlesen(t.value)}else Fo.live(e)});
+$('fm').addEventListener('input',e=>{const t=e.target;if(t.id==='sq')$('sr').innerHTML=Ex.results(t.value);else if(t.id==='eq')Es.tippen(t.value);else if(Fo.sheet?.kind==='gabe')Kr.tipp();else if(t.id==='r_w')Es.form2();else if(t.id==='r_ein'){if(t.value.trim().length>24&&(e.inputType==='insertFromPaste'||/\n.*\n/s.test(t.value)))Es.einlesen(t.value)}else Fo.live(e)});
 document.addEventListener('change',async e=>{const t=e.target,f=t.files;if(t.dataset.ez!=null)return Es.korbHaken(t.dataset.ez,t.checked);if(t.id==='r_ein'&&t.value.trim())return void Es.einlesen(t.value);if(t.dataset.tt){const o=S.tag[t.dataset.tt];if(o&&/^\d\d:\d\d/.test(t.value)){const x=new Date(o.t);x.setHours(+t.value.slice(0,2),+t.value.slice(3,5),0,0);patch('tag',t.dataset.tt,{t:+x})}return}if(!f?.length)return;
  if('imp'in t.dataset)restore(f[0]);
  if('ics'in t.dataset)Ex.icsShow(await f[0].text());
@@ -202,7 +210,7 @@ document.addEventListener('change',async e=>{const t=e.target,f=t.files;if(t.dat
   if($('cat')?.value==='geld'&&!s?.giro)for(const x of l){const g=await findGiro(x).catch(()=>null);if(g&&Fo.sheet===s){const d=Fo.useGiro(g);toast(`GiroCode gelesen${g.amount?': '+eur(g.amount):''}${g.name?' an '+g.name:''}.${d?' Fällig in 14 Tagen, bitte prüfen.':''}`);break}}}
  if('mpic'in t.dataset){const id='p'+nid();try{await photoPut(id,await shrink(f[0]));if(/^(moment|erez)$/.test(Fo.sheet?.kind)){Fo.sheet.pic=id;$('mpic').innerHTML=`<img data-pic="${id}" alt="">`;pics($('mpic'))}}catch{toast('Das Bild ließ sich nicht lesen.')}}
  t.value=''});
-$('sh').addEventListener('close',()=>{if(Fo.sheet)close();draw()});$('fs').addEventListener('close',()=>{if(Fl.F)fsClose();if($('sh').open)$('sh').append($('toast'));draw()});
+$('sh').addEventListener('close',()=>{if(Fo.sheet&&!$('sh').open)close();draw()});$('fs').addEventListener('close',()=>{if($('fs').open)return draw();N.aus();if(Fl.F)fsClose();if($('sh').open)$('sh').append($('toast'));draw()});
 $('sh').addEventListener('click',e=>{if(e.target===$('sh'))close()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){from=b.classList.contains('tick')?b.getBoundingClientRect():null;A[b.dataset.a](b.dataset.id)}else if(!b&&e.target.closest('header.big'))Fl.wald()});
 document.addEventListener('submit',e=>{if(e.target.id==='nf'){e.preventDefault();const t=$('nice').value.trim();if(t){const n=nid();put('momente',n,{d:today(),t,first:'',kid:kid()?.id||'',pic:''});toast('Gemerkt. Schlaf gut.',()=>Fo.momentForm(n),'Foto dazu')}}
@@ -215,15 +223,17 @@ document.addEventListener('paste',e=>{if(e.target.id!=='neu')return;const t=e.cl
 try{const t=localStorage.fk_tab;if(VIEWS[t])st.tab=t==='geschenke'?'planen':t}catch{}
 store.rules(Object.keys(CAT),OCC,Object.keys(REP));
 listen(()=>draw(),k=>{$('msg').hidden=false;$('msg').textContent=k==='blocked'?'Bitte schließ andere Fenster dieser App.':'Speichern hat nicht geklappt. Bitte App neu öffnen.'});
-const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen()};
+const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht()};
+// Nachts auf Wunsch gleich dunkel. Wer die App nur kurz verlässt, behält, was offen war.
+const vonSelbst=()=>dev().nacht&&N.stunde()&&N.klein().length&&!$('sh').open&&!$('fs').open&&N.nacht();let weg=0;
 nav();
-load().then(()=>{store.purge();tidy();$('msg').hidden=true;render();if(!conf().setup&&!all('items').length&&!kids().length&&!(/iPhone|iPad|Android/.test(navigator.userAgent)&&!alone()))Fl.setup(0);else if(jump[location.hash]){const h=location.hash;history.replaceState(null,'',location.pathname);jump[h]()}gc()}).catch(()=>{$('msg').textContent='Der Speicher lässt sich nicht öffnen. Im privaten Modus kann die App nichts behalten.';render()});
+load().then(()=>{store.purge();tidy();$('msg').hidden=true;render();if(!conf().setup&&!all('items').length&&!kids().length&&!(/iPhone|iPad|Android/.test(navigator.userAgent)&&!alone()))Fl.setup(0);else if(jump[location.hash]){const h=location.hash;history.replaceState(null,'',location.pathname);jump[h]()}else vonSelbst();gc()}).catch(()=>{$('msg').textContent='Der Speicher lässt sich nicht öffnen. Im privaten Modus kann die App nichts behalten.';render()});
 // Vergangene Termine mit Uhrzeit räumen sich selbst auf
 function tidy(){const T=today();for(const o of all('items')){if(o.cal&&!o.done&&o.date<T&&!o.repeat){patch('items',o.id,{done:true,doneAt:o.date,by:''});continue}if(o.done||!o.time||!o.date||o.date>=T||!['termin','wir'].includes(o.cat))continue;if(o.repeat){let d,i=0;const n=+o.repeat.slice(1),k=o.repeat[0];do{i++;d=k==='d'?plus(o.date,n*i):k==='w'?plus(o.date,7*n*i):mon(o.date,n*i)}while(d<T);patch('items',o.id,{date:d})}else patch('items',o.id,{done:true,doneAt:o.date,by:''})}}
 async function gc(){try{const used=new Set();all('momente').forEach(m=>m.pic&&used.add(m.pic));all('items').forEach(i=>(i.pics||[]).forEach(p=>used.add(p)));all('gerichte').forEach(g=>g.pic&&used.add(g.pic));const d=await new Promise((ok,no)=>{const q=indexedDB.open('familienkram');q.onsuccess=()=>ok(q.result);q.onerror=no}),t=d.transaction('photos').objectStore('photos').getAllKeys();t.onsuccess=()=>{for(const k of t.result)if(!used.has(k)&&parseInt(k.slice(1,9),36)<Date.now()-14*864e5)photoDel(k);d.close()}}catch{}}
 let lock=null;async function awake(){const w=document.visibilityState==='visible'&&(Es.offenIst('rezept')||st.tab==='einkauf'&&!$('fs').open&&all('einkauf').some(i=>!i.done));if(w&&!lock)try{lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}catch{lock=null}if(!w&&lock){lock.release();lock=null}}setInterval(awake,2500);
-setInterval(()=>{if(document.visibilityState==='visible'&&!Fo.sheet&&!Fl.F&&document.querySelector('.baby'))draw()},60000);
+setInterval(()=>{if(document.visibilityState==='visible'&&!Fo.sheet&&!Fl.F&&document.querySelector('.baby,.live,.nu'))draw()},30000);
 let day=today(),ph=phase();setInterval(()=>{if(document.visibilityState==='visible'&&(today()!==day||phase()!==ph)){day=today();ph=phase();store.snapshot();tidy();draw()}},30000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.querySelector('.baby'))draw();if(document.visibilityState==='visible'&&(today()!==day||phase()!==ph)){day=today();ph=phase();store.snapshot();tidy();draw()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')weg=Date.now();else if(weg&&Date.now()-weg>6e5){if(N.an()&&!N.stunde()&&!$('sh').open)fsClose();else vonSelbst()}if(document.visibilityState==='visible'&&document.querySelector('.baby,.live,.nu'))draw();if(document.visibilityState==='visible'&&(today()!==day||phase()!==ph)){day=today();ph=phase();store.snapshot();tidy();draw()}});
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol!=='file:'){let reg;navigator.serviceWorker.register('sw.js').then(r=>{reg=r;r.update().catch(()=>{})}).catch(()=>{});document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&reg?.update().catch(()=>{}));let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('Neue Fassung ist da',()=>location.reload(),'Neu laden');had=true})}

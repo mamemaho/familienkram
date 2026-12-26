@@ -40,6 +40,16 @@
    ]
   },
   {
+   "name": "Nachtansicht",
+   "url": "./#nacht",
+   "icons": [
+    {
+     "src": "haus-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
    "name": "Essensplan",
    "url": "./#essen",
    "icons": [
