@@ -1,7 +1,7 @@
 // Speicher auf dem Gerät: IndexedDB. Jeder Eintrag trägt den Zeitpunkt der letzten Änderung (u),
 // Gelöschtes bleibt als Marke (x) erhalten, damit zwei Handys sich einigen können.
 import {today,isD,plus} from './util.js';
-export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','gabe','kost','frost','frei','pack','tag','etikett','merk','routine','schritt','bring','nacht','helfer','bitte','kiste','conf'];
+export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','gabe','kost','frost','frei','pack','tag','etikett','merk','routine','schritt','bring','nacht','helfer','bitte','kiste','mass','posten','sache','kontakt','conf'];
 export const S=Object.fromEntries(COLS.map(c=>[c,{}]));
 const RAW={}; // alle Dokumente samt Löschmarken: 'items/abc' -> {...}
 let dbp,onchange=()=>{},onfail=()=>{},chain=Promise.resolve();
@@ -61,7 +61,7 @@ export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1
  if(c==='einkauf'){str(o,['t','q','g']);if(!o.t)return null;o.at=+o.at||0;o.done=!!o.done}
  if(c==='momente'){str(o,['t','first','kid']);if(!isD(o.d))return null;o.pic=/^\w+$/.test(o.pic||'')?o.pic:''}
  if(c==='log'){str(o,['t','c','w']);if(!isD(o.d))return null}
- if(c==='tag'){str(o,['kid','k']);o.t=+o.t||0;if(!/^[ewsa]$/.test(o.k)||!o.t)return null}
+ if(c==='tag'){str(o,['kid','k']);o.t=+o.t||0;if(!/^[ewsa]$/.test(o.k)||!o.t)return null;if(!/^[lrfb]$/.test(o.a||''))delete o.a;if(!/^[nsb]$/.test(o.i||''))delete o.i;for(const[k,z]of[['d',180],['m',500]])if(+o[k]>0&&+o[k]<=z)o[k]=Math.round(+o[k]);else delete o[k];if(o.r&&/^[lr]$/.test(o.a||''))o.r=1;else delete o.r}
  // Älteren Krankheiten fehlt das Ende, eine Liste steckt nur noch in Sicherungen früherer Fassungen
  if(c==='krank'){str(o,['kid']);if(!isD(o.from))return null;dt(o,['to']);o.log=(Array.isArray(o.log)?o.log:[]).filter(l=>l&&typeof l==='object'&&+l.t&&/^(temp|med|note)$/.test(l.k)).slice(0,400).map(l=>({t:+l.t,k:l.k,v:String(l.v??'').slice(0,200),w:String(l.w??'').slice(0,60)}))}
  if(c==='gabe'){str(o,['kid','k','v','m','w']);o.t=+o.t||0;o.v=o.v.slice(0,200);o.m=o.m.slice(0,60);if(!/^(temp|med|note)$/.test(o.k)||!o.t||!o.v)return null;for(const[k,z]of[['h',48],['mal',12]])if(+o[k]>0&&+o[k]<=z)o[k]=+o[k];else delete o[k]}
@@ -83,6 +83,10 @@ export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1
  if(c==='helfer'){str(o,['n','t']);kurz('n',40);kurz('t',120);if(!o.n.trim())return null}
  if(c==='bitte'){str(o,['n','h','z','bis','s']);dt(o,['d','at']);uhr(['z','bis']);kurz('n',120);kurz('h',40);if(!o.n||!o.h)return null;if(!/^(ja|nein)?$/.test(o.s))o.s='';o.dank=o.dank?1:0}
  if(c==='kiste'){str(o,['n','s','o','kid']);dt(o,['d']);kurz('n',80);kurz('o',80);if(!/^(auf|leih|geliehen)$/.test(o.s))return null;if(!o.d)o.d=today();o.z=+o.z>=0&&+o.z<200?+o.z||0:0;o.l=Object.fromEntries(Object.entries(o.l&&typeof o.l==='object'?o.l:{}).filter(([k,v])=>/^\w{1,12}$/.test(k)&&+v>0).map(([k,v])=>[k,Math.min(99,Math.round(+v))]))}
+ if(c==='mass'){str(o,['kid']);if(!o.kid||!isD(o.d))return null;o.g=Math.round(+o.g)||0;if(o.g<400||o.g>35000)return null;for(const[k,a,z]of[['l',20,140],['u2',20,65]])o[k]=+o[k]>=a&&+o[k]<=z?+o[k]:0}
+ if(c==='posten'){str(o,['n','t','r','g','w','ke','nr']);dt(o,['von','bis','ende']);kurz('n',60);kurz('nr',40);if(!o.n.trim())return null;if(o.t!=='e')o.t='a';if(!/^m(1|3|6|12)$/.test(o.r))o.r='m1';if(!/^(wohnen|energie|netz|vers|kind|mobil|abo|sparen|rest)?$/.test(o.g))o.g='rest';if(o.t==='a'&&!o.g)o.g='rest';if(!/^[twm]$/.test(o.ke))o.ke='m';o.b=Math.min(1e7,Math.max(0,+o.b||0));o.v=o.v?1:0;o.kf=Math.min(99,Math.max(0,Math.round(+o.kf)||0));o.vl=[1,3,6,12].includes(+o.vl)?+o.vl:0;for(const k of['gek','ok'])if(!isD(o[k]))delete o[k];if(o.gb)o.gb=1}
+ if(c==='sache'){str(o,['n','a','h','nr','note','tuev']);dt(o,['d','ab']);kurz('n',60);kurz('h',60);kurz('nr',80);kurz('note',600);if(!o.n.trim())return null;if(!/^[garmh]$/.test(o.a))o.a='g';if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(o.tuev))o.tuev='';o.p=Math.min(1e7,Math.max(0,+o.p||0));o.gar=[12,24,36,60,120].includes(+o.gar)?+o.gar:0;o.pics=(Array.isArray(o.pics)?o.pics:[]).map(String).filter(p=>/^\w+$/.test(p));o.w=(Array.isArray(o.w)?o.w:[]).filter(w=>w&&w.n).slice(0,20).map(w=>({n:String(w.n).slice(0,60),m:Math.min(120,Math.max(1,Math.round(+w.m)||6)),l:isD(w.l)?w.l:'',...(isD(w.sp)?{sp:w.sp}:{})}));if(!isD(o.gok))delete o.gok}
+ if(c==='kontakt'){str(o,['n','t','tel','note']);kurz('n',60);kurz('t',40);kurz('tel',40);kurz('note',160);if(!o.n.trim())return null}
  if(c==='conf'){if(id==='freq'){const f={};for(const[k,v]of Object.entries(o.f||{}))if(typeof k==='string'&&+v)f[k.slice(0,80)]=+v;return{f,u:+o.u||1}}if(id!=='main')return null;if(Array.isArray(o.members))o.members=o.members.map(String).slice(0,6);else delete o.members}
  if(o.fu&&typeof o.fu==='object')o.fu=Object.fromEntries(Object.entries(o.fu).map(([k,v])=>[k,+v||1]));else delete o.fu;o.u=+o.u||1;return o}
 // revive: eine Sicherung holt Gelöschtes zurück und löscht selbst nichts, ein Abgleich übernimmt immer das Neuere

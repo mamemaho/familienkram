@@ -4,7 +4,8 @@ import {CAT,parse} from './content.js';
 import {S,all,dev} from './store.js';
 import {entries,NOT,kids,me,other,named,members,owner,av,WERK,werkDa} from './views.js';
 import {icsRead} from './sync.js';
-import {TAGN,hm,tags,daySum,strip} from './tag.js';
+import {TAGN,hm,tags,daySum,strip,was} from './tag.js';
+import {nachFelder,nachSync} from './buch.js';
 import {plan} from './waesche.js';
 import {schraenke} from './toolbox.js';
 import {eintrag,amTag,suchtreffer} from './essen.js';
@@ -32,6 +33,7 @@ export function results(q){const W=flat(q).split(/\s+/).filter(Boolean),T=today(
  add('Toolbox',[...WERK.filter(g=>!g[2]||kids().length).flatMap(g=>g[1]).filter(t=>werkDa(t[0])&&hit(t[3],'Toolbox',t[6])).map(t=>line(`${t[1]}|${t[5]}`,t[3],[t[4]])),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
  add('Wäsche und Haushalt',all('routine').filter(o=>hit(o.n,o.note)).map(o=>line('hform|'+o.id,o.n,[o.last?`zuletzt ${fmt(o.last,dm)}`:'noch nie abgehakt'])));
  add('Kisten und Geliehenes',all('kiste').filter(x=>hit(x.n,x.o,`Größe ${x.z}`)).map(x=>line('kiste|'+x.id,x.n||`Größe ${x.z}`,[x.o])));
+ add('Verträge und feste Posten',all('posten').filter(x=>hit(x.n,x.nr)).map(x=>line('posten|'+x.id,x.n,[x.v?'Vertrag':'']))); add('Zuhause und Auto',all('sache').filter(x=>hit(x.n,x.nr,x.h,x.note,'Beleg')).map(x=>line('sache|'+x.id,x.n,[x.h,x.nr])));add('Nummern',all('kontakt').filter(x=>hit(x.n,x.t,x.note)).map(x=>line('kontakt|'+x.id,x.n,[x.t,x.tel])));
  add('Helfer',all('helfer').filter(x=>hit(x.n,x.t)).map(x=>line('hperson|'+x.id,x.n,[x.t])));
  add('Schon geschafft',all('log').filter(l=>hit(l.t,l.w==='beide'?'gemeinsam':l.w)).sort((a,b)=>a.d<b.d?1:-1).slice(0,30).map(l=>line('',l.t,[fmt(l.d,dm)+' '+l.d.slice(0,4),l.w==='beide'?'gemeinsam':l.w])));
  return G.length?G.map(([t,l])=>`<h3 style="margin:20px 2px 8px">${esc(t)}</h3><ul class="rows">${l.slice(0,30).join('')}</ul>`).join(''):`<p>Nichts zu „${esc(q)}“ gefunden.</p><p class="soft">Oft hilft ein kürzeres Wort.</p>`}
@@ -64,6 +66,6 @@ export function icsItems(v){const T=today(),out={},h=s=>{let a=5381;for(const c 
  return out}
 
 /* ---------- Verlauf des Babytags ---------- */
-export function tagList(id){const L=tags(id),T=today();show('tag',id,`${hd('Verlauf')}<h3>Nachtragen</h3><div class="two"><label>Was<select id="tk">${opt(Object.entries(TAGN),'e')}</select></label><label>Uhrzeit<input id="tz" type="time" required value="${hm(now())}"></label></div><div class="bar"><button class="btn go">Eintragen</button></div>
- ${[0,1,2,3,4,5,6].map(n=>{const d=plus(T,-n),l=L.filter(x=>iso(new Date(x.t))===d).reverse();return l.length?`<h3 style="margin:26px 2px 2px">${n===0?'Heute':n===1?'Gestern':fmt(d,{weekday:'long',day:'numeric',month:'long'})}</h3><p>${daySum(L,d)}</p><div class="card skyc" style="padding:8px 12px 4px">${strip(L,d)}</div><ul class="rows" style="margin-top:10px">${l.map(x=>`<li class="row" style="grid-template-columns:104px minmax(0,1fr) auto"><input type="time" data-tt="${esc(x.id)}" value="${hm(x.t)}" aria-label="Uhrzeit für ${TAGN[x.k]}"><span class="main"><b>${TAGN[x.k]}</b></span><button type="button" class="more" data-a="tagdel" data-id="${esc(x.id)}" aria-label="Löschen">${icon('x')}</button></li>`).join('')}</ul>`:''}).join('')}
- <p class="soft" style="margin-top:22px">Einträge bleiben drei Wochen und gehen beim Abgleich aufs andere Handy.</p><div class="bar">${L.length?X('tagshare','Übersicht verschicken',id):''}${X('tagoff',dev().notag?'Wieder anzeigen':'Diese Karte ausblenden')}</div>`)}
+export function tagList(id){const L=tags(id),T=today();show('tag',id,`${hd('Verlauf')}<h3>Nachtragen</h3><div class="two"><label>Was<select id="tk">${opt(Object.entries(TAGN),'e')}</select></label><label>Uhrzeit<input id="tz" type="time" required value="${hm(now())}"></label></div>${nachFelder()}<div class="bar"><button class="btn go">Eintragen</button></div>
+ ${[0,1,2,3,4,5,6].map(n=>{const d=plus(T,-n),l=L.filter(x=>iso(new Date(x.t))===d).reverse();return l.length?`<h3 style="margin:26px 2px 2px">${n===0?'Heute':n===1?'Gestern':fmt(d,{weekday:'long',day:'numeric',month:'long'})}</h3><p>${daySum(L,d)}</p><div class="card skyc" style="padding:8px 12px 4px">${strip(L,d)}</div><ul class="rows" style="margin-top:10px">${l.map(x=>`<li class="row" style="grid-template-columns:104px minmax(0,1fr) auto"><input type="time" data-tt="${esc(x.id)}" value="${hm(x.t)}" aria-label="Uhrzeit für ${TAGN[x.k]}"><span class="main"><b>${esc(was(x))}</b></span><button type="button" class="more" data-a="tagdel" data-id="${esc(x.id)}" aria-label="Löschen">${icon('x')}</button></li>`).join('')}</ul>`:''}).join('')}
+ <p class="soft" style="margin-top:22px">Einträge bleiben drei Wochen und gehen beim Abgleich aufs andere Handy.</p><div class="bar">${L.length?X('tagshare','Übersicht verschicken',id):''}${X('tagoff',dev().notag?'Wieder anzeigen':'Diese Karte ausblenden')}</div>`);nachSync()}

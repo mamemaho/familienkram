@@ -82,7 +82,7 @@ export function weg(id){const o=S.routine[id],F=all('routine').filter(x=>x.r==='
 
 /* ---------- Startseite ---------- */
 export const heuteDran=(T=today())=>liste(T).filter(o=>o.due<=T&&!o.wa&&(!named()||!o.wer||o.wer===me()));
-export function karte(mehr){const T=today(),L=heuteDran(T),A=liste(T).filter(o=>o.due<=T&&!o.wa).length;if(!L.length)return'';return`<div class="sp"><h2>Wäsche und Haushalt</h2><button type="button" class="link" data-a="haushalt">Alles ansehen</button></div><ul class="rows">${L.slice(0,mehr?20:4).map(o=>zeile(o,T,true)).join('')}</ul>${L.length>4&&!mehr||A>L.length?`<p class="soft" style="margin:8px 2px 0">${[L.length>4&&!mehr?`${L.length-4} weitere`:'',A>L.length?`${A-L.length} bei ${esc(other()||'anderen')}`:''].filter(Boolean).join(', ')}</p>`:''}`}
+export function karte(mehr,max=4){const T=today(),L=heuteDran(T),A=liste(T).filter(o=>o.due<=T&&!o.wa).length;if(!L.length)return'';return`<div class="sp"><h2>Wäsche und Haushalt</h2><button type="button" class="link" data-a="haushalt">Alles ansehen</button></div><ul class="rows">${L.slice(0,mehr?20:max).map(o=>zeile(o,T,true)).join('')}</ul>${L.length>max&&!mehr||A>L.length?`<p class="soft" style="margin:8px 2px 0">${[L.length>max&&!mehr?`${L.length-max} weitere`:'',A>L.length?`${A-L.length} bei ${esc(other()||'anderen')}`:''].filter(Boolean).join(', ')}</p>`:''}`}
 
 /* ---------- Kalender ---------- */
 const BY=['','MO','TU','WE','TH','FR','SA','SU'];

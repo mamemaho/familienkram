@@ -3,7 +3,7 @@
 import {$,esc,D,today,now,plus,mon,diff,nah,dm,pl,months,holi,icon} from './util.js';
 import {S,all,put,conf} from './store.js';
 import {ahead} from './content.js';
-import {kids,members,me,named,av,pc,land} from './views.js';
+import {kids,members,me,named,pc,land} from './views.js';
 import {fs} from './flows.js';
 import {show,hd} from './forms.js';
 const X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
@@ -46,7 +46,7 @@ const RUECK=[
 const KNOPF={tasche:()=>{const n='Krankenhaustasche zur Geburt',p=all('pack').find(x=>x.n===n);return p?['pack',p.id,'Packliste öffnen']:['packnew',n,'Packliste öffnen']},vorkoch:()=>['gefrierfach','','Gefrierfach öffnen'],ezan:()=>['brief','0','Vorlage öffnen'],eztz:()=>['brief','2','Vorlage öffnen'],ezvor:()=>['bringhin','','Bringen und Holen']};
 const voraus=(a,z)=>ahead({kids:kids(),conf:conf(),land:land(),kk:conf().kk,start:a,end:z});
 const bau=t=>({...t,v:1,go:KNOPF[t.k.split(':')[0]]?.()});
-function rundGeburt(k){const b=k.birth;return[...voraus(mon(b,-9),mon(b,4)).filter(t=>t.kid===k.id&&AUS.test(t.k)).map(bau),...[...DAZU,...(kids().some(x=>x.id!==k.id&&x.birth<b)?[GROSSE]:[])].map(([key,a,z,cat,t,w,go])=>({k:`${key}:${k.id}`,from:mon(b,a),due:mon(b,z),cat,t,w,go}))].map(s=>({...s,nach:s.from>=b}))}
+function rundGeburt(k){const b=k.birth;return[...voraus(mon(b,-9),mon(b,4)).filter(t=>t.kid===k.id&&AUS.test(t.k)).map(bau),...[...DAZU,...(kids().some(x=>x.id!==k.id&&x.birth<b)?[GROSSE]:[])].map(([key,a,z,cat,t,w,go])=>({k:`${key}:${k.id}`,from:mon(b,a),due:mon(b,z),cat,t,w,go}))].map(s=>({...s,nach:s.from>=b})).filter(s=>b>today()||s.nach||s.due>b)}
 const alleEz=()=>kids().flatMap(k=>(k.ez||[]).map(e=>({...e,kid:k})));
 function vorEz(e){const id=`${e.kid.id}:${e.start}`;return[...voraus(plus(e.start,-120),e.start).filter(t=>t.k==='ezan:'+id).map(bau),...VOREZ.map(([key,a,z,t,w])=>({k:`${key}:${id}`,from:plus(e.start,a),due:plus(e.start,z),cat:'amt',t,w}))].map(s=>({...s,who:e.who}))}
 function rueckweg(e){const id=`${e.kid.id}:${e.start}`,L=[...voraus(plus(e.end,-160),plus(e.end,30)).filter(t=>t.k.endsWith(id)&&/^ez(tz|rg|ein|vor|url):/.test(t.k)).map(bau),...RUECK.map(([key,a,z,cat,t,w,go])=>({k:`${key}:${id}`,from:plus(e.end,a),due:plus(e.end,z),cat,t,w,go}))];

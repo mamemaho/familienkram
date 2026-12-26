@@ -105,7 +105,7 @@ export function ahead({kids,conf,land,kk,start,end}){ // alle Vorschläge, deren
  const out=[],T=today(),y0=+start.slice(0,4),y1=+end.slice(0,4),add=(k,c,t,w,from,due,x={})=>{if(from<=end&&due>=start)out.push({k,cat:c,t,w,from,due,...x})};
  const young=kids.length?Math.min(...kids.map(k=>months(k.birth,T))):null;
  for(const k of kids){
-  for(const[key,a,z,c,t,w,best]of AGE){const from=mon(k.birth,a),due=mon(k.birth,z);add(`${key}:${k.id}`,c,t,typeof w==='function'?w({kk}):w,from,due,{kid:k.id,best:best!=null?mon(k.birth,best):''})}
+  for(const[key,a,z,c,t,w,best]of AGE){if(z<=0&&k.birth<=T)continue;const from=mon(k.birth,a),due=mon(k.birth,z);add(`${key}:${k.id}`,c,t,typeof w==='function'?w({kk}):w,from,due,{kid:k.id,best:best!=null?mon(k.birth,best):''})}
   const born=+k.birth.slice(0,4);
   for(let y=y0;y<=y1;y++){if(y>born){const b=mon(k.birth,(y-born)*12);add(`kindergeb:${k.id}:${y}`,'wir',`${y-born}. Geburtstag von ${k.name} planen`,'Wer kommt, was gibt es zu essen, wer backt? Klein reicht völlig.',plus(b,-42),plus(b,-3),{kid:k.id})}}
   (k.ez||[]).forEach((e,i)=>{const w=e.start<mon(k.birth,36)?7:13,id=`${k.id}:${e.start}`,who={who:e.who};

@@ -4,7 +4,7 @@ import {S,all,dev} from './store.js';
 import {kids,kid,members,me,other,named,NOT,st} from './views.js';
 import {fs} from './flows.js';
 import {show,hd} from './forms.js';
-import {tags,sleeps,hm,span,her,IC,daySum} from './tag.js';
+import {tags,sleeps,hm,span,her,IC,daySum,was,futter,futterZeile,windelFrage,naechsteSeite,laeuft} from './tag.js';
 import {frisch,abText,wann,um,temp,krank,bildchen,ratKarte} from './krank.js';
 import {eintrag} from './essen.js';
 import {text as kostText} from './beikost.js';
@@ -26,13 +26,13 @@ export function zeichne(){const k=kid();if(!k)return;const s=stand(k.id),n=+now(
  ${K.length>1?`<div class="seg">${K.map(x=>`<button type="button" class="${x.id===k.id?'on':''}" data-a="nacht" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:''}
  <div class="nu"><time>${hm(n)}</time><p>${s.schlaf?n-s.schlaf<6e4?`${esc(k.name)} ist gerade eingeschlafen`:`${esc(k.name)} schläft seit ${span(n-s.schlaf)}`:s.wach?n-s.wach<6e4?`${esc(k.name)} ist gerade aufgewacht`:`${esc(k.name)} ist wach seit ${span(n-s.wach)}`:esc(k.name)}</p>${jetztDran()?`<p class="dran">${esc(jetztDran())}</p>`:''}</div>
  ${t&&n-t.t<24*H||M.length?`<ul class="nm">${t&&n-t.t<24*H?`<li>${bildchen('temp')}<span><b>${esc(t.v)} °C</b> ${um(t.t)}</span></li>`:''}${M.map(m=>`<li>${bildchen('med')}<span><b>${esc(m.n)}${m.last.m?`, ${esc(m.last.m)}`:''}</b> ${her(m.last.t)}, ${um(m.last.t)}${m.last.w?` von ${esc(m.last.w)}`:''}${abText(m)?`<br>${abText(m)[0].toUpperCase()+abText(m).slice(1)}`:''}</span></li>`).join('')}</ul>`:''}
- <div class="ng">${b('e','Gegessen',vor(s.e))}${b('w','Gewickelt',vor(s.w))}${s.schlaf?b('a','Ist wach',`eingeschlafen um ${hm(s.schlaf)}`):b('s','Schläft ein',s.wach?`aufgewacht um ${hm(s.wach)}`:'noch nichts eingetragen')}
- <div class="n2">${X('sick','Temperatur','temp')}${X('sick','Medikament','med')}</div></div>`);$('fs').scrollTop=y}
+ <div class="ng">${futter(k)==='aus'?b('e','Gegessen',vor(s.e)):`<div class="nft">${laeuft(s.L)?'':`<p>${s.e?`${esc(was(s.L.filter(x=>x.k==='e').at(-1)))}, ${her(s.e)}`:'Noch nichts getrunken'}</p>`}${futterZeile(k,s.L)}</div>`}${b('w','Gewickelt',vor(s.w))}${s.schlaf?b('a','Ist wach',`eingeschlafen um ${hm(s.schlaf)}`):b('s','Schläft ein',s.wach?`aufgewacht um ${hm(s.wach)}`:'noch nichts eingetragen')}
+ ${windelFrage(k,s.L)}<div class="n2">${X('sick','Temperatur','temp')}${X('sick','Medikament','med')}</div></div>`);$('fs').scrollTop=y}
 
 /* ---------- Übergabe ---------- */
 const MB=[['bf','Morgens',10],['bm','Mittags',14],['bn','Nachmittags',17],['ba','Abends',21]];
 const block=k=>{const s=stand(k.id),n=+now(),T=today(),l=[],z=t=>`${wann(t)} Uhr (${her(t)})`,a=krank(k.id),t=temp(k.id),M=frisch(k.id,48),sum=daySum(s.L,T);
- if(s.e)l.push('Gegessen: '+z(s.e));if(s.w)l.push('Gewickelt: '+z(s.w));if(s.schlaf)l.push(`Schläft seit ${wann(s.schlaf)} Uhr`);else if(s.wach)l.push(`Wach seit ${wann(s.wach)} Uhr`);if(sum)l.push('Heute bisher: '+sum);
+ if(s.e){const e=s.L.filter(x=>x.k==='e').at(-1);l.push(`${e.a?was(e).replace(', läuft',''):'Gegessen'}: ${z(s.e)}`)}if(s.w){const w=s.L.filter(x=>x.k==='w').at(-1);l.push(`${was(w)}: ${z(s.w)}`)}const ns=futter(k)!=='aus'&&naechsteSeite(s.L);if(ns)l.push(`Als Nächstes ist ${ns==='l'?'links':'rechts'} dran`);if(s.schlaf)l.push(`Schläft seit ${wann(s.schlaf)} Uhr`);else if(s.wach)l.push(`Wach seit ${wann(s.wach)} Uhr`);if(sum)l.push('Heute bisher: '+sum);
  const g=[];if(a)g.push(`Krank seit ${fmt(a.from,dm)}`);if(t&&n-t.t<48*H)g.push(`Temperatur: ${t.v} °C, ${z(t.t)}`);for(const m of M)g.push(`${m.n}${m.last.m?`, ${m.last.m}`:''}: ${z(m.last.t)}${m.ab>n?`, frühestens wieder ab ${wann(m.ab)} Uhr`:''}`);
  const v=kostText(k.id);if(v)l.push(v);return[l,g].filter(x=>x.length).map(x=>x.join('\n')).join('\n\n')};
 export function karte(k){const n=k.not||{};return NOT.filter(x=>n[x[0]]).map(([key,l])=>`${key==='tel0'&&named()?members()[0]:key==='tel1'&&named()&&members()[1]?members()[1]:l}: ${n[key]}`).join('\n')}
