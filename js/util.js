@@ -14,6 +14,8 @@ export const mon=(s,n)=>{const d=D(s),t=d.getDate();d.setDate(1);d.setMonth(d.ge
 export const diff=(a,b)=>Math.round((D(a)-D(b))/864e5);
 export const isD=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')&&iso(D(s))===s;
 export const fmt=(s,o={weekday:'short',day:'numeric',month:'short'})=>D(s).toLocaleDateString('de-DE',D(s).getFullYear()!==now().getFullYear()&&!o.year?{...o,year:'numeric'}:o);
+// Ohne Jahreszahl, solange der Tag im nächsten oder letzten Jahr eindeutig ist
+export const nah=(s,o)=>Math.abs(diff(s,today()))<330?D(s).toLocaleDateString('de-DE',o):fmt(s,o);
 export const dm={day:'numeric',month:'short'}, long={weekday:'long',day:'numeric',month:'long'};
 export const rel=s=>{const n=diff(s,today());return n===0?'Heute':n===1?'Morgen':n===2?'Übermorgen':n===-1?'Seit gestern fällig':n<0?`Seit ${-n} Tagen fällig`:n<7?D(s).toLocaleDateString('de-DE',{weekday:'long'}):fmt(s)};
 export const eur=n=>Number(n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'});

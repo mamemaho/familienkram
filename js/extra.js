@@ -2,7 +2,7 @@
 import {$,esc,D,iso,today,now,plus,mon,fmt,dm,icon} from './util.js';
 import {CAT,parse} from './content.js';
 import {S,all,dev} from './store.js';
-import {entries,NOT,kids,me,other,named,members,owner,av} from './views.js';
+import {entries,NOT,kids,me,other,named,members,owner,av,WERK,werkDa} from './views.js';
 import {icsRead} from './sync.js';
 import {TAGN,hm,tags,daySum,strip} from './tag.js';
 import {plan} from './waesche.js';
@@ -29,7 +29,10 @@ export function results(q){const W=flat(q).split(/\s+/).filter(Boolean),T=today(
  add('Rezepte',suchtreffer(hit).map(r=>line('erezept|'+r.id,r.n,[r.w==='b'?'fürs Baby':'',r.t?r.t+' Min.':''])));
  add('Im Gefrierfach',frost().filter(o=>hit(o.n,'Gefrierfach')).map(o=>line('gefrierfach|',o.n,[`${o.da} Portionen`])));
  add('Medikamente',kids().flatMap(k=>mittel(k.id).filter(m=>hit(m.n,m.last.m,'Medikament',k.name)).map(m=>line('gosub|kind:krank',m.n,[`zuletzt ${wann(m.last.t)} Uhr`,abText(m)]))));
- add('Toolbox',[...(kids().length?[['nacht|','Nachtansicht','Dunkel, drei große Knöpfe','Toolbox nachts Nachtmodus dunkel schlafen'],['uebergabe|','Übergabe','Was war, was kommt','Toolbox Babysitter Oma Nachricht'],['gosub|kind:krank','Fieber und Medikamente','Wann gab es was','Toolbox krank Fieber Temperatur Saft Zäpfchen Medikament'],['logbuch|','Beikost-Logbuch','Was schon probiert ist','Toolbox Allergie Brei probiert neu']].filter(x=>hit(x[1],x[3])).map(x=>line(x[0],x[1],[x[2]])):[]),...[['gefrierfach|','Gefrierfach','Vorgekochtes auf Vorrat','Toolbox eingefroren Vorrat Portionen'],['flecken|','Flecken-Hilfe','Was jetzt hilft','Toolbox Fleck Waschen Möhre Banane Blut Gras Windel Milch Fett'],['zehn|','Ich habe 10 Minuten','Eine Sache, die passt','Toolbox kurz Pause Minuten'],['gosub|zweit:frei','Zeit für mich','Wer kam zuletzt dazu','Toolbox freie Zeit Sport Pause']].filter(x=>hit(x[1],x[3])).map(x=>line(x[0],x[1],[x[2]])),...(hit('Essensplan Wochenplan Toolbox Essen planen Mahlzeiten kochen')?[line('essen|','Essensplan',['Woche für euch und fürs Baby'])]:[]),...(hit('Wäsche-Guide Toolbox Pflegesymbole Waschsymbole Wäschezeichen Etikett waschen Waschmaschine Trockner bügeln bleichen Reinigung')?[line('waesche|','Wäsche-Guide',['Zeichen vom Etikett antippen'])]:[]),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
+ add('Toolbox',[...WERK.filter(g=>!g[2]||kids().length).flatMap(g=>g[1]).filter(t=>werkDa(t[0])&&hit(t[3],'Toolbox',t[6])).map(t=>line(`${t[1]}|${t[5]}`,t[3],[t[4]])),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
+ add('Wäsche und Haushalt',all('routine').filter(o=>hit(o.n,o.note)).map(o=>line('hform|'+o.id,o.n,[o.last?`zuletzt ${fmt(o.last,dm)}`:'noch nie abgehakt'])));
+ add('Kisten und Geliehenes',all('kiste').filter(x=>hit(x.n,x.o,`Größe ${x.z}`)).map(x=>line('kiste|'+x.id,x.n||`Größe ${x.z}`,[x.o])));
+ add('Helfer',all('helfer').filter(x=>hit(x.n,x.t)).map(x=>line('hperson|'+x.id,x.n,[x.t])));
  add('Schon geschafft',all('log').filter(l=>hit(l.t,l.w==='beide'?'gemeinsam':l.w)).sort((a,b)=>a.d<b.d?1:-1).slice(0,30).map(l=>line('',l.t,[fmt(l.d,dm)+' '+l.d.slice(0,4),l.w==='beide'?'gemeinsam':l.w])));
  return G.length?G.map(([t,l])=>`<h3 style="margin:20px 2px 8px">${esc(t)}</h3><ul class="rows">${l.slice(0,30).join('')}</ul>`).join(''):`<p>Nichts zu „${esc(q)}“ gefunden.</p><p class="soft">Oft hilft ein kürzeres Wort.</p>`}
 export function suche(){show('suche','',`${hd('Suchen')}<input id="sq" type="search" aria-label="Alles durchsuchen" placeholder="Rezept, Oma, Geburtsurkunde" enterkeyhint="search"><div id="sr" aria-live="polite">${results('')}</div>`);$('sq').focus()}

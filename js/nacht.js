@@ -8,6 +8,7 @@ import {tags,sleeps,hm,span,her,IC,daySum} from './tag.js';
 import {frisch,abText,wann,um,temp,krank,bildchen,ratKarte} from './krank.js';
 import {eintrag} from './essen.js';
 import {text as kostText} from './beikost.js';
+import {jetztDran} from './naechte.js';
 const H=36e5,R=document.documentElement,X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 export const klein=()=>kids().filter(k=>k.birth<=today()&&months(k.birth,today())<48);
 export const stunde=()=>{const h=now().getHours();return h>=21||h<6};
@@ -23,7 +24,7 @@ export function zeichne(){const k=kid();if(!k)return;const s=stand(k.id),n=+now(
  b=(c,l,x)=>`<button type="button" class="nb" data-a="tag" data-id="${c}|${esc(k.id)}">${icon(IC[c])}<span><b>${l}</b><small>${x}</small></span></button>`,y=$('fs').open?$('fs').scrollTop:0;
  fs(`<div class="nt"><button type="button" class="nl" data-a="nachtauto" aria-pressed="${!!dev().nacht}"><i></i>Nachts von selbst öffnen</button><button type="button" class="ib" data-a="fsclose" aria-label="Schließen">${icon('x')}</button></div>
  ${K.length>1?`<div class="seg">${K.map(x=>`<button type="button" class="${x.id===k.id?'on':''}" data-a="nacht" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:''}
- <div class="nu"><time>${hm(n)}</time><p>${s.schlaf?n-s.schlaf<6e4?`${esc(k.name)} ist gerade eingeschlafen`:`${esc(k.name)} schläft seit ${span(n-s.schlaf)}`:s.wach?n-s.wach<6e4?`${esc(k.name)} ist gerade aufgewacht`:`${esc(k.name)} ist wach seit ${span(n-s.wach)}`:esc(k.name)}</p></div>
+ <div class="nu"><time>${hm(n)}</time><p>${s.schlaf?n-s.schlaf<6e4?`${esc(k.name)} ist gerade eingeschlafen`:`${esc(k.name)} schläft seit ${span(n-s.schlaf)}`:s.wach?n-s.wach<6e4?`${esc(k.name)} ist gerade aufgewacht`:`${esc(k.name)} ist wach seit ${span(n-s.wach)}`:esc(k.name)}</p>${jetztDran()?`<p class="dran">${esc(jetztDran())}</p>`:''}</div>
  ${t&&n-t.t<24*H||M.length?`<ul class="nm">${t&&n-t.t<24*H?`<li>${bildchen('temp')}<span><b>${esc(t.v)} °C</b> ${um(t.t)}</span></li>`:''}${M.map(m=>`<li>${bildchen('med')}<span><b>${esc(m.n)}${m.last.m?`, ${esc(m.last.m)}`:''}</b> ${her(m.last.t)}, ${um(m.last.t)}${m.last.w?` von ${esc(m.last.w)}`:''}${abText(m)?`<br>${abText(m)[0].toUpperCase()+abText(m).slice(1)}`:''}</span></li>`).join('')}</ul>`:''}
  <div class="ng">${b('e','Gegessen',vor(s.e))}${b('w','Gewickelt',vor(s.w))}${s.schlaf?b('a','Ist wach',`eingeschlafen um ${hm(s.schlaf)}`):b('s','Schläft ein',s.wach?`aufgewacht um ${hm(s.wach)}`:'noch nichts eingetragen')}
  <div class="n2">${X('sick','Temperatur','temp')}${X('sick','Medikament','med')}</div></div>`);$('fs').scrollTop=y}

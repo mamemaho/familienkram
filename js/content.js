@@ -57,6 +57,8 @@ const AGE=[
  ['vorkoch',-1.2,-.1,'haus','Vorkochen und einfrieren','Zehn Portionen, die nur noch warm werden müssen. Das beste Geschenk an euch selbst.'],
  ['standesamt',0,.3,'amt','Geburt beim Standesamt anzeigen','Innerhalb einer Woche. Oft übernimmt das die Klinik, kurz nachfragen lohnt sich.'],
  ['kk',0,2,'amt','Kind krankenversichern',c=>/pkv|beihilfe|mix/.test(c.kk||'')?'Privat: Meldet ihr das Kind spätestens zwei Monate nach der Geburt an, gibt es keine Gesundheitsprüfung.':'Familienversicherung bei der Krankenkasse beantragen, dann kommt die Karte.'],
+ ['egan',0,3,'amt','Elterngeld beantragen','Geht erst nach der Geburt und wird höchstens drei Lebensmonate rückwirkend gezahlt. Fehlt noch ein Nachweis, trotzdem abschicken und nachreichen.',1],
+ ['kgeld',0,5.5,'amt','Kindergeld beantragen','Bei der Familienkasse, auch online. Es wird höchstens sechs Monate rückwirkend gezahlt. Ihr braucht dafür die Steuer-ID eures Kindes, sie kommt per Post.',2],
  ['rente',0,34,'amt','Rentenpunkte fürs Kind zuordnen','Ohne Erklärung bekommt sie in der Regel die Mutter. Soll der Vater sie erhalten oder wollt ihr teilen: gemeinsame Erklärung V0820. Sie wirkt höchstens zwei Monate zurück.',2],
  ['rueck',1,4,'kind','Rückbildungskurs buchen','Die Plätze sind oft knapp. Am besten gleich klären, wer in der Zeit das Baby hat.'],
  ['hilfe',0,12,'kind','Erste-Hilfe-Kurs am Kind','Ein paar Stunden, die im Ernstfall zählen. Manche Krankenkassen beteiligen sich.'],
@@ -98,7 +100,7 @@ const YEAR=[
 ];
 // Was sich zu einem Vorschlag gleich auf die Einkaufsliste setzen lässt
 export const SHOP={beikost:['Weiche Breilöffel','Lätzchen','Pastinaken oder Möhren'],zahn:['Babyzahnbürste','Kinderzahnpasta'],sicher:['Steckdosensicherungen','Türschutzgitter','Kantenschutz'],sonne:['Sonnenhut','Dünne lange Kleidung'],apo1:['Kochsalz-Nasentropfen','Pflaster'],apo2:['Kochsalz-Nasentropfen','Pflaster'],herbst:['Regenhose','Gummistiefel'],laterne:['Laternenstab','Transparentpapier']};
-export const LINK={rente:'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/261106-kindererziehungszeiten-vaeter.html',ezan:'https://familienportal.de/familienportal/familienleistungen/elternzeit/faq/wann-und-wie-muss-ich-elternzeit-beantragen--124810',beikost:'https://www.verbraucherzentrale.de/wissen/lebensmittel/gesund-ernaehren/beikost-bereit-fuer-den-brei-62024',steuer:'https://www.finanzamt.nrw.de/steuerinfos/weitere-themen/steuererklaerung/abgabepflichten-und-fristen'};
+export const LINK={egan:'https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/wo-und-wie-kann-ich-elterngeld-beantragen--124762',rente:'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/261106-kindererziehungszeiten-vaeter.html',ezan:'https://familienportal.de/familienportal/familienleistungen/elternzeit/faq/wann-und-wie-muss-ich-elternzeit-beantragen--124810',beikost:'https://www.verbraucherzentrale.de/wissen/lebensmittel/gesund-ernaehren/beikost-bereit-fuer-den-brei-62024',steuer:'https://www.finanzamt.nrw.de/steuerinfos/weitere-themen/steuererklaerung/abgabepflichten-und-fristen'};
 export function ahead({kids,conf,land,kk,start,end}){ // alle Vorschläge, deren Zeitraum [start,end] berührt
  const out=[],T=today(),y0=+start.slice(0,4),y1=+end.slice(0,4),add=(k,c,t,w,from,due,x={})=>{if(from<=end&&due>=start)out.push({k,cat:c,t,w,from,due,...x})};
  const young=kids.length?Math.min(...kids.map(k=>months(k.birth,T))):null;
