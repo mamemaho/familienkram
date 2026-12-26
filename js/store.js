@@ -1,0 +1,70 @@
+// Speicher auf dem Gerät: IndexedDB. Jeder Eintrag trägt den Zeitpunkt der letzten Änderung (u),
+// Gelöschtes bleibt als Marke (x) erhalten, damit zwei Handys sich einigen können.
+import {today,isD,plus} from './util.js';
+export const COLS=['items','feste','kinder','einkauf','voraus','hut','momente','fragen','essen','gerichte','woche','log','wo','krank','conf'];
+export const S=Object.fromEntries(COLS.map(c=>[c,{}]));
+const RAW={}; // alle Dokumente samt Löschmarken: 'items/abc' -> {...}
+let dbp,onchange=()=>{},onfail=()=>{},chain=Promise.resolve();
+export const listen=(f,g)=>{onchange=f;onfail=g||onfail};
+export const conf=()=>S.conf.main||{}, dev=()=>S.conf.device||{};
+export const all=c=>Object.entries(S[c]).map(([id,d])=>({...d,id}));
+const local=k=>k==='conf/device';
+
+function open(){return dbp??=new Promise((ok,no)=>{const q=indexedDB.open('familienkram',2);
+ q.onupgradeneeded=()=>{const d=q.result;for(const s of['docs','photos','snap'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s)};
+ q.onblocked=()=>onfail('blocked');q.onsuccess=()=>{q.result.onversionchange=()=>q.result.close();ok(q.result)};q.onerror=()=>no(q.error)})}
+const tx=(s,m,f)=>open().then(d=>new Promise((ok,no)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error||new Error('abgebrochen'))}));
+
+function index(k,d){const i=k.indexOf('/'),c=k.slice(0,i),id=k.slice(i+1);if(!S[c])return;if(d&&!d.x)S[c][id]=d;else delete S[c][id]}
+export async function load(){
+ const[k,v]=await Promise.all([tx('docs','readonly',s=>s.getAllKeys()),tx('docs','readonly',s=>s.getAll())]);
+ k.forEach((x,i)=>{RAW[x]=v[i];index(x,v[i])});
+ // Übernahme aus der ersten Version: gerätebezogene Angaben wandern in conf/device
+ const m=S.conf.main;if(m&&(m.exp||m.bk)&&!S.conf.device){const{exp,bk,...r}=m;put('conf','device',{exp:exp||{},bk:bk||''});put('conf','main',r)}
+ await snapshot();return k.length}
+const write=(k,d)=>{chain=chain.then(()=>tx('docs','readwrite',s=>d?s.put(d,k):s.delete(k))).catch(()=>onfail('write'));return chain};
+export const settled=()=>chain;
+export function put(c,id,d,u){const k=c+'/'+id;let n;if(d){n=JSON.parse(JSON.stringify(d));delete n.id;delete n.x;n.u=u||Date.now()}else n=RAW[k]?{x:1,u:u||Date.now()}:null;
+ if(n)RAW[k]=n;else delete RAW[k];index(k,n);if(c!=='conf')mark(1);onchange(c);return write(k,n)}
+export const patch=(c,id,p)=>put(c,id,{...S[c][id],...p});
+export const setConf=p=>put('conf','main',{...conf(),...p}), setDev=p=>put('conf','device',{...dev(),...p});
+const mark=v=>{try{v?localStorage.fk_dirty='1':localStorage.removeItem('fk_dirty')}catch{}};
+export const dirty=()=>{try{return!!localStorage.fk_dirty}catch{return true}}, backed=()=>{mark(0);return setDev({bk:today()})};
+
+/* Fotos liegen getrennt, als Rohdaten */
+export const photoPut=async(id,b)=>{const buf=await b.arrayBuffer();return tx('photos','readwrite',s=>s.put({buf,type:b.type},id))};
+export const photoGet=id=>tx('photos','readonly',s=>s.get(id)).then(r=>r?new Blob([r.buf],{type:r.type}):null);
+export const photoDel=id=>tx('photos','readwrite',s=>s.delete(id));
+const urls={};
+export async function photoUrl(id){if(urls[id])return urls[id];const b=await photoGet(id).catch(()=>null);return b?urls[id]=URL.createObjectURL(b):''}
+
+/* Zwischenstände: einmal am Tag und vor jedem Eingriff, die letzten zehn bleiben */
+export async function snapshot(tag=''){const key=today()+(tag?' '+new Date().toTimeString().slice(0,5)+' '+tag:'');
+ try{const keys=await tx('snap','readonly',s=>s.getAllKeys());if(keys.includes(key))return;if(!Object.keys(RAW).length)return;
+  await tx('snap','readwrite',s=>s.put(JSON.stringify(RAW),key));for(const k of keys.sort().slice(0,Math.max(0,keys.length-9)))await tx('snap','readwrite',s=>s.delete(k))}catch{}}
+export const snaps=()=>tx('snap','readonly',s=>s.getAllKeys()).then(k=>k.sort().reverse()).catch(()=>[]);
+export async function snapBack(key){const t=await tx('snap','readonly',s=>s.get(key));if(!t)return 0;await snapshot('vor dem Zurückholen');const old=JSON.parse(t),u=Date.now();let n=0;
+ for(const k of new Set([...Object.keys(old),...Object.keys(RAW)])){if(local(k))continue;const a=old[k],b=RAW[k],i=k.indexOf('/');if(JSON.stringify(a)===JSON.stringify(b))continue;n++;put(k.slice(0,i),k.slice(i+1),a&&!a.x?a:null,u)}return n}
+
+/* Ausgabe und Zusammenführen */
+export function dump(days=0){const o={},min=days?Date.now()-days*864e5:0,T=today();for(const[k,d]of Object.entries(RAW)){if(local(k))continue;if(days&&d.x&&d.u<min)continue;if(days&&k.startsWith('items/')&&d.done&&d.u<min)continue;if(days&&k.startsWith('log/')&&d.d<plus(T,-days))continue;o[k]=d}return o}
+const str=(o,l)=>l.forEach(k=>o[k]=o[k]==null?'':String(o[k]).slice(0,4000)),dt=(o,l)=>l.forEach(k=>{if(!isD(o[k]))o[k]=''});
+let CATS=[],OCCS=[],REPS=[];export const rules=(a,b,c)=>{CATS=a;OCCS=b;REPS=c};
+export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1,90}$/.test(id)||!x||typeof x!=='object'||Array.isArray(x))return null;const o={...x};if(o.x)return{x:1,u:+o.u||1};
+ if(c==='items'){if(!CATS.includes(o.cat))return null;str(o,['title','note','who','time','repeat','ref','payer','by','kid']);dt(o,['date','doneAt','last']);if(!REPS.includes(o.repeat))o.repeat='';if(!/^\d\d:\d\d$/.test(o.time))o.time='';o.amount=+o.amount||0;o.supply=+o.supply||0;o.step=+o.step||0;o.done=!!o.done;o.pics=(Array.isArray(o.pics)?o.pics:[]).map(String).filter(p=>/^\w+$/.test(p))}
+ if(c==='feste'){if(!OCCS.includes(o.occ))return null;str(o,['name','rel','likes','cycle']);dt(o,['date']);o.step=+o.step||0;o.budget=+o.budget||'';for(const k of['ideas','given'])o[k]=(Array.isArray(o[k])?o[k]:[]).filter(i=>i&&i.t)}
+ if(c==='kinder'){if(!isD(o.birth))return null;str(o,['name']);o.ez=(Array.isArray(o.ez)?o.ez:[]).filter(e=>e&&isD(e.start)&&(!e.end||isD(e.end)))}
+ if(c==='einkauf'){str(o,['t','q','g']);if(!o.t)return null;o.at=+o.at||0;o.done=!!o.done}
+ if(c==='momente'){str(o,['t','first','kid']);if(!isD(o.d))return null;o.pic=/^\w+$/.test(o.pic||'')?o.pic:''}
+ if(c==='log'){str(o,['t','c','w']);if(!isD(o.d))return null}
+ if(c==='fragen'){str(o,['t','a','kid'])}if(c==='wo'){str(o,['t','o'])}
+ if(c==='essen'){if(!isD(id))return null;str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}
+ if(c==='gerichte'){str(o,['n']);o.z=(Array.isArray(o.z)?o.z:[]).map(String)}
+ if(c==='conf'){if(id!=='main')return null;if(Array.isArray(o.members))o.members=o.members.map(String).slice(0,6);else delete o.members}
+ o.u=+o.u||1;return o}
+export async function merge(docs){await snapshot('vor dem Abgleich');let n=0,d=0;for(const[k,v]of Object.entries(docs||{})){if(local(k))continue;const i=k.indexOf('/'),c=k.slice(0,i),id=k.slice(i+1),o=clean(c,id,v);if(!o)continue;const h=RAW[k];if(h&&h.u>=o.u)continue;if(!h&&o.x)continue;
+  if(o.x){d++;RAW[k]=o;index(k,o);write(k,o)}else{n++;RAW[k]=o;index(k,o);write(k,o)}}mark(1);onchange();await settled();return{n,d}}
+// Sicherungen der ersten Version: {items:{…},feste:{…}}
+export const old2docs=j=>{const o={};for(const c of['items','feste','kinder','einkauf','conf'])for(const[id,x]of Object.entries(j[c]||{}))o[c+'/'+id]={...x,u:Date.now()};return o};
+export async function wipe(){for(const k of Object.keys(RAW)){delete RAW[k]}for(const c of COLS)S[c]={};await tx('docs','readwrite',s=>s.clear());await tx('photos','readwrite',s=>s.clear());await tx('snap','readwrite',s=>s.clear());onchange()}
+export const purge=()=>{const min=Date.now()-200*864e5;for(const[k,d]of Object.entries(RAW))if(d.x&&d.u<min){delete RAW[k];write(k,null)}};

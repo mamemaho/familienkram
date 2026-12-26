@@ -1,0 +1,170 @@
+// Start und Aktionen
+import {$,esc,today,now,plus,mon,diff,isD,fmt,dm,num,nid,D,week,monday,holi} from './util.js';
+import {CAT,GS,REP,OCC,AUTO,ONCE,PLAN,SET,sizeAt,GR,grp,shopParse,parse,nextOcc,FIRST} from './content.js';
+import * as store from './store.js';
+import {S,all,conf,dev,put,patch,setConf,setDev,listen,load,backed,photoPut,photoDel,photoGet} from './store.js';
+import * as V from './views.js';
+import {st,VIEWS,nav,pics,members,me,other,named,kid,kids,owner,refs,openThoughts,thoughts,draft,NOT,LOGK,land} from './views.js';
+import * as Fo from './forms.js';
+import {show,close,fv} from './forms.js';
+import * as Fl from './flows.js';
+import {fsClose} from './flows.js';
+import {give,bundle,take,noteText,noteTake,shrink,ics,url64,base,ios,alone} from './sync.js';
+import {phase} from './scene.js';
+
+/* ---------- Anzeige ---------- */
+let tT,raf=0;
+export function toast(t,undo,lab='Rückgängig'){const e=$('toast');e.innerHTML=`<span>${esc(t)}</span>`;if(undo){const b=document.createElement('button');b.type='button';b.textContent=lab;b.onclick=()=>{e.hidden=true;undo()};e.append(b)}e.hidden=true;($('sh').open?$('sh'):$('fs').open?$('fs'):document.body).append(e);e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,undo?7000:4000)}
+const keep={};
+function render(){raf=0;const a=document.activeElement,id=a?.id&&$('view').contains(a)?a.id:'',sel=id?[a.selectionStart,a.selectionEnd]:null,v=id?a.value:'';
+ for(const e of document.querySelectorAll('[data-keep]'))keep[e.dataset.keep]=e.scrollLeft;
+ $('view').innerHTML=VIEWS[st.tab]();nav();$('fab').hidden=st.tab==='einkauf'||st.tab==='zweit';
+ for(const e of document.querySelectorAll('[data-keep]')){e.scrollLeft=keep[e.dataset.keep]||0;const o=e.querySelector('.on');if(o&&(o.offsetLeft<e.scrollLeft||o.offsetLeft+o.offsetWidth>e.scrollLeft+e.clientWidth))e.scrollLeft=o.offsetLeft-20}
+ if(id&&$(id)){const e=$(id);if('value'in e&&v!=null)e.value=v;e.focus({preventScroll:true});try{sel&&e.setSelectionRange(...sel)}catch{}}
+ pics($('view'));try{const n=V.entries().filter(e=>e.k==='i'&&e.date&&e.date<=today()&&(!named()||!e.who||e.who===me()||e.who==='beide')).length;if(navigator.setAppBadge&&globalThis.Notification?.permission==='granted')n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch{}}
+const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{render();if(Fl.F?.n==='denk')Fl.denk()})};
+const go=(f)=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(()=>{f();render()});else{f();render()}};
+
+/* ---------- Erledigen ---------- */
+const log=(t,c,w)=>{const id=nid();put('log',id,{t:t.slice(0,160),c,w:members().includes(w)?w:w==='beide'?'beide':named()?me():'',d:today()});st.pop=1;return id};
+function finish(id){const o=S.items[id];if(!o)return;const T=today();if(o.done){put('items',id,{...o,done:false,doneAt:'',by:''});return}
+ const l=log(o.title,o.cat,o.who),un=()=>{put('items',id,o);put('log',l,null)};
+ if(o.supply||o.repeat){let d;if(o.supply)d=plus(T,Math.max(1,o.supply-10));else{const b=o.date||T,n=+o.repeat.slice(1),k=o.repeat[0];let i=0;do{i++;d=k==='d'?plus(b,n*i):k==='w'?plus(b,7*n*i):mon(b,n*i)}while(d<=T)}put('items',id,{...o,step:0,date:d,last:T});toast('Erledigt. Nächstes Mal: '+fmt(d),un)}
+ else{put('items',id,{...o,done:true,doneAt:T,by:members().includes(o.who)?o.who:named()?me():''});toast(['Erledigt','Geschafft','Weg damit','Eins weniger'][Math.random()*4|0],un)}}
+const planItem=ref=>{const i=ref.lastIndexOf(':'),k=ref.slice(0,i),c=S.kinder[k];return{ref,cat:'kind',kid:k,title:`${PLAN(c.birth).find(x=>x.k===ref.slice(i+1)).t.replace(/ \(je nach.*/,'')} für ${c.name}`,who:owner('arzt'),created:today()}};
+const base0={note:'',date:'',time:'',step:0,who:'',repeat:'',amount:0,supply:0,ref:''};
+
+/* ---------- Einkauf ---------- */
+function addShop(l,g){const ids=[],fr={...conf().freq};for(const{t,q}of l){const ex=all('einkauf').find(i=>i.t.toLowerCase()===t.toLowerCase());if(ex&&!ex.done){if(q&&q!==ex.q)patch('einkauf',ex.id,{q});continue}const id=ex?ex.id:nid();if(!ex)ids.push(id);put('einkauf',id,{t,q:q||'',g:g||ex?.g||grp(t),done:false,at:Date.now()});if(!g)fr[t]=(fr[t]||0)+1}
+ if(!g&&l.length)setConf({freq:Object.fromEntries(Object.entries(fr).sort((a,b)=>b[1]-a[1]).slice(0,60))});return ids}
+const shareText=async(t,url)=>{try{if(navigator.share){await navigator.share(url?{title:'Familienkram',text:t,url}:{text:t});return true}}catch(e){if(e.name==='AbortError')return false}return copy(url||t)};
+const copy=t=>navigator.clipboard.writeText(t).then(()=>(toast('Kopiert'),true)).catch(()=>(toast('Kopieren ging hier nicht.'),false));
+
+/* ---------- Kalender ---------- */
+const stamp=i=>[i.date,i.time||'',i.title].join('|');
+function calList(v){const T=today(),R=refs(),l=[];if(v.x_items)l.push(...all('items').filter(i=>!i.done&&i.date>=T));
+ if(v.x_feste)for(const f of all('feste')){const d=nextOcc(f);if(d>=T)l.push({id:'fest-'+f.id,title:`${f.occ}: ${f.name}`,date:d,al:'-P6DT15H',repeat:!ONCE.includes(f.occ)&&!['Ostern','Muttertag','Vatertag'].includes(f.occ)?'m12':''})}
+ if(v.x_u)for(const c of kids())for(const p of PLAN(c.birth))if(!R.has(c.id+':'+p.k)&&(p.tol||p.e)>=T)l.push({id:`plan-${c.id}-${p.k}`,title:`${p.t.replace(/ \(je nach.*/,'')} für ${c.name}: Termin machen`,date:p.s<T?plus(T,1):p.s,note:p.u?`Zeitraum bis ${fmt(p.e)}, spätestens ${fmt(p.tol)}`:'Zeitpunkt mit der Praxis abstimmen'});
+ const x=dev().exp||{};return v.x_new?l.filter(i=>i.id.startsWith('plan-')?!x[i.id]:x[i.id]!==stamp(i)):l}
+async function toCal(l){if(!l.length)return toast('Nichts Neues für den Kalender.');const exp={...dev().exp};l.forEach(i=>exp[i.id]=stamp(i));const d=ics(l);
+ if(ios()){const u=`${base()}kalender.html#${await url64(d)}`;show('cal2','',`${Fo.hd('Ein Tipp noch')}<p>Der iPhone-Kalender nimmt Termine nur aus Safari an. Dort öffnet sich eine kleine Seite, auf der du sie übernimmst. Die Termine stecken im Link selbst und gehen nicht durchs Internet.</p><div class="bar" style="flex-direction:column"><a class="btn go full" data-a="caldone" href="${esc(alone()?u.replace(/^https:/,'x-safari-https:'):u)}">${l.length===1?'Termin':l.length+' Termine'} in Safari öffnen</a><button type="button" class="btn full" data-a="callink">Link kopieren, falls nichts passiert</button><button type="button" class="btn full" data-a="calfile">Als Datei verschicken</button></div>`);Fo.sheet.u=u;Fo.sheet.d=d;Fo.sheet.exp=exp;return}
+ if(await give('familienkram.ics',d)===true){setDev({exp});close();toast('Datei öffnen, dann im Kalender hinzufügen.')}}
+
+async function saveFile(){const r=await give(`familienkram-sicherung-${today()}.json`,await bundle(true));if(r===true){await backed();toast('Gesichert')}else if(r==='fail')toast('Als Datei ging es nicht. Bitte „In Notizen sichern“ nutzen.')}
+async function restore(f){try{const r=await take(typeof f==='string'?f:await f.text());close();if(r.from)Fl.done(r);else toast(r.n?`${r.n} Einträge übernommen`:'Alles schon auf dem neuesten Stand')}catch{toast('Das ist keine Familienkram-Datei.')}}
+const byText=()=>{const k=kid(),n=k.not||{};return`Notfallkarte ${k.name}, geboren ${D(k.birth).toLocaleDateString('de-DE')}\n\n`+NOT.filter(x=>n[x[0]]).map(([key,l])=>`${key==='tel0'&&named()?members()[0]:key==='tel1'&&named()&&members()[1]?members()[1]:l}: ${n[key]}`).join('\n')+`\n\nRettungsdienst 112\nÄrztlicher Bereitschaftsdienst 116117`};
+let found=[];
+const curSize=k=>st.size[k.id]||sizeAt(V.kid()?((b,t)=>{let m=0;while(mon(b,m+1)<=t)m++;return m})(k.birth,today()):0)[0];
+const cnt=(c,n)=>{const k=kid(),z=curSize(k),w={...k.kleid?.[z]};w[c]=Math.max(0,(+w[c]||0)+n);patch('kinder',k.id,{kleid:{...k.kleid,[z]:w}})};
+const illness=()=>all('krank').find(x=>x.kid===kid().id&&!x.to);
+const pickDish=used=>{const l=Fo.dishes().filter(d=>d[1]&&!used.has(d[0]));return l[Math.random()*l.length|0]||Fo.dishes()[0]};
+const usedDishes=d=>new Set(Array.from({length:21},(_,i)=>S.essen[plus(d,i-10)]?.n).filter(Boolean));
+const setMeal=(d,x)=>put('essen',d,{n:x[0],z:x[1]?x[1].split('|'):[],in:false});
+
+/* ---------- Aktionen ---------- */
+const A={
+ tab:i=>{go(()=>{st.tab=i;st.more=false});try{localStorage.fk_tab=i}catch{}scrollTo(0,0)},gosub:i=>{const[t,k]=i.split(':');if($('fs').open)fsClose();go(()=>{st.tab=t;st.sub[t]=k;st.more=false})},close,fsclose:()=>{if(Fl.F?.n==='talk'&&Fl.F.i>=5)Fl.talkSave();if(Fl.F?.n==='setup'&&Fl.F.i>0)setConf({setup:1});fsClose();draw()},
+ more:()=>{st.more=!st.more;draw()},settings:()=>Fo.setForm(),setup:()=>Fl.setup(0),setupgo:i=>Fl.setup(+i),
+ setupsave:async i=>{i=+i;const g=k=>$(k)?.value.trim()||'';
+  if(i===1){const a=g('f_a'),b=g('f_b');if(!a)return toast('Wie heißt du?');rename([a,b].filter(Boolean));await setDev({me:a})}
+  if(i===2){const n=g('f_k'),d=g('f_g'),k=kid();if(n&&!d||d&&!n)return toast(n?'Es fehlt noch das Datum.':'Es fehlt noch der Name.');if(n&&d){const id=k?.id||nid();put('kinder',id,{...S.kinder[id],name:n,birth:d});st.kid=id}}
+  if(i===3){const k=kid(),M=members().slice(0,2);if(k){const ez=(k.ez||[]).filter(e=>!M.includes(e.who));for(let j=0;j<M.length;j++){const s=g('f_s'+j),e=g('f_e'+j);if(e&&s&&e<s)return toast('Das Ende liegt vor dem Beginn.');const old=(k.ez||[]).filter(x=>x.who===M[j]);if(s)ez.push({...old[0],who:M[j],start:s,end:e},...old.slice(1))}patch('kinder',k.id,{ez})}}
+  if(i===4)setConf({land:g('f_l'),kk:g('f_v'),talk:+g('f_t'),setup:1});Fl.setup(i+1)},
+ iam:n=>{setDev({me:n});toast(`Hallo ${n}`);fsClose();draw()},
+ // Einträge
+ add:()=>Fo.itemForm(''),addon:d=>Fo.itemForm('',{date:d}),tpl:t=>Fo.itemForm('',{title:t,cat:st.cat}),bill:()=>Fo.itemForm('',{cat:'geld',title:'Arztrechnung',who:owner('rechnungen')}),
+ openi:i=>Fo.itemForm(i),openf:i=>Fo.festForm(i),fest:()=>Fo.festForm(''),openp:i=>Fo.itemForm('',{...planItem(i),step:1}),done:finish,doneall:id=>{close();finish(id)},
+ whonext:id=>{const L=['',...members(),...(members().length>1?['beide']:[])],o=S.items[id];patch('items',id,{who:L[(L.indexOf(o.who||'')+1)%L.length]})},
+ stepi:id=>{const o=S.items[id],s=CAT[o.cat].s,n=(o.step||0)+1,T=today();if(n>=s.length)return finish(id);if(o.cat==='kind')return Fo.itemForm(id,{step:1});const l=log(`${o.title}: ${s[o.step||0]}`,o.cat,o.who),d=plus(T,o.cat==='geld'?(n===1?14:28):1);put('items',id,{...o,step:n,date:d});toast(`Als Nächstes: ${s[n]}, ${fmt(d,dm)}`,()=>{put('items',id,o);put('log',l,null)})},
+ stepf:id=>{const o=S.feste[id],d=nextOcc(o),s=o.cycle===d?o.step||0:0;if(s===0&&!(o.ideas||[]).some(i=>i.fav))return Fo.festForm(id);const n={...o,cycle:d,step:s+1};if(s===2){const g=(o.ideas||[]).filter(i=>i.fav).map(i=>i.t).join(', ');if(g){n.given=[...(o.given||[]),{y:d.slice(0,4),t:g}];n.ideas=o.ideas.filter(i=>!i.fav)}}const l=log(`Geschenk für ${o.name}: ${GS[s]}`,'geschenk',owner('geschenke'));put('feste',id,n);toast(s===2?'Geschenk ist fertig':'Als Nächstes: '+GS[s+1],()=>{put('feste',id,o);put('log',l,null)})},
+ planadd:ref=>{const id=nid(),p=PLAN(S.kinder[ref.slice(0,ref.lastIndexOf(':'))].birth).find(x=>ref.endsWith(':'+x.k)),T=today(),d=plus(T,3);put('items',id,{...base0,...planItem(ref),date:p.s>d?p.s:d});toast('Gemerkt: Termin machen bis '+fmt(p.s>d?p.s:d,dm),()=>put('items',id,null))},
+ plandone:ref=>{const e=all('items').find(i=>i.ref===ref);if(e)return finish(e.id);const id=nid(),i=planItem(ref),l=log(i.title,'kind',i.who);put('items',id,{...base0,...i,done:true,doneAt:today(),step:1,by:named()?me():''});toast('Als erledigt markiert',()=>{put('items',id,null);put('log',l,null)})},
+ pastdone:k=>{const R=refs(),T=today(),ids=[];for(const p of PLAN(S.kinder[k].birth))if((p.tol||p.e)<T&&!R.has(k+':'+p.k)){const id=nid();ids.push(id);put('items',id,{...base0,...planItem(k+':'+p.k),done:true,step:1})}toast(`${ids.length} markiert`,()=>ids.forEach(i=>put('items',i,null)))},
+ del:id=>{const o=S.items[id];put('items',id,null);close();toast('Gelöscht',()=>put('items',id,o))},showdone:()=>{st.done=!st.done;draw()},cat:i=>{st.cat=i;draw()},who:i=>{st.who=i;draw()},
+ billall:()=>{const l=all('items').filter(i=>!i.done&&i.cat==='geld'&&i.step===1);l.forEach(o=>put('items',o.id,{...o,step:2,date:plus(today(),28)}));const g=log(`${l.length} Rechnungen eingereicht`,'geld',owner('rechnungen'));toast(`${l.length} eingereicht. Prüfen am ${fmt(plus(today(),28),dm)}`,()=>{l.forEach(o=>put('items',o.id,o));put('log',g,null)})},breform:()=>Fo.breForm(),
+ cal:n=>{st.cal+=+n;draw()},day:d=>{st.sel=d;draw()},
+ // Vorausgedacht
+ take:k=>{const t=openThoughts().find(x=>x.k===k)||thoughts(today(),plus(today(),400)).find(x=>x.k===k);if(!t)return;const T=today(),id=nid(),d=t.best&&t.best>=T?t.best:diff(t.due,T)>45?plus(T,14):t.due<T?plus(T,7):t.due,w=t.who||owner(CAT[t.cat].h||'');put('items',id,{...base0,title:t.t,cat:t.cat,date:d,note:t.w,who:members().includes(w)?w:'',ref:'v:'+k,created:T});put('voraus',k,{s:'taken'});toast(`Eingetragen für ${fmt(d,dm)}`,()=>{put('items',id,null);put('voraus',k,null)})},
+ later:k=>{put('voraus',k,{s:'later',until:plus(today(),10)});toast('Kommt in zehn Tagen wieder',()=>put('voraus',k,null))},nope:k=>{put('voraus',k,{s:'no'});toast('Wird nicht mehr vorgeschlagen',()=>put('voraus',k,null))},
+ // Feste
+ delf:id=>{const o=S.feste[id];put('feste',id,null);close();toast('Gelöscht',()=>put('feste',id,o))},
+ fav:n=>{const f=S.feste[Fo.sheet.id],l=f.ideas.map((x,i)=>i==n?{...x,fav:!x.fav}:x),d=nextOcc(f),s=f.cycle===d?f.step||0:0;put('feste',Fo.sheet.id,{...f,ideas:l,cycle:d,step:s===0&&l.some(i=>i.fav)?1:s===1&&!l.some(i=>i.fav)?0:s});Fo.drawIdeas()},
+ rmidea:n=>{const id=Fo.sheet.id,f=S.feste[id];put('feste',id,{...f,ideas:f.ideas.filter((_,i)=>i!=n)});Fo.drawIdeas();toast('Idee entfernt',()=>{patch('feste',id,{ideas:f.ideas});Fo.drawIdeas()})},
+ ownidea:()=>{const t=$('own').value.trim(),f=S.feste[Fo.sheet.id];if(!t)return;patch('feste',Fo.sheet.id,{ideas:[...(f.ideas||[]),{t}]});$('own').value='';Fo.drawIdeas()},
+ ideas:()=>{if(!saveFest(true))return;const f=S.feste[Fo.sheet.id],l=Fo.offIdeas(f);patch('feste',Fo.sheet.id,{ideas:[...(f.ideas||[]),...l]});Fo.drawIdeas();toast(l.length?'Preise sind grob geschätzt':'Keine weiteren Vorschläge für dieses Alter')},
+ // Einkauf und Essen
+ shop:id=>{const i=S.einkauf[id];i&&patch('einkauf',id,{done:!i.done})},shopadd:t=>addShop([{t,q:''}]),shopedit:id=>Fo.shopForm(id),shopdel:id=>{const o=S.einkauf[id];put('einkauf',id,null);close();toast('Gelöscht',()=>put('einkauf',id,o))},
+ shopclear:()=>{const l=all('einkauf').filter(i=>i.done),g=log(`Eingekauft: ${l.length} Sachen`,'haus',owner('einkauf')||me());l.forEach(i=>put('einkauf',i.id,null));toast('Einkauf fertig',()=>{l.forEach(i=>put('einkauf',i.id,i));put('log',g,null)})},shopshare:()=>shareText('Einkaufsliste:\n'+GR.flatMap(g=>all('einkauf').filter(i=>!i.done&&i.g===g[0])).map(i=>`- ${i.t}${i.q?` (${i.q})`:''}`).join('\n')),
+ meal:d=>Fo.mealForm(d),dish:n=>{const x=Fo.dishes().find(d=>d[0]===n);setMeal(Fo.sheet.id,x);close()},mealdel:d=>{put('essen',d,null);close()},roll:d=>setMeal(d,pickDish(usedDishes(d))),
+ fill:()=>{for(let i=0;i<7;i++){const d=plus(today(),i);if(!S.essen[d]?.n)setMeal(d,pickDish(usedDishes(d)))}toast('Woche gefüllt. Tippe auf den Würfel, wenn etwas nicht passt.')},
+ mealshop:()=>{const T=today();let n=0;for(let i=0;i<7;i++){const d=plus(T,i),e=S.essen[d];if(e?.n&&e.z?.length&&!e.in){n+=addShop(shopParse(e.z.join('\n'))).length;patch('essen',d,{in:true})}}toast(`${n} Zutaten auf der Einkaufsliste`,()=>A.gosub('einkauf:liste'),'Ansehen')},
+ // Kind
+ kid:()=>Fo.kidForm(''),openkid:i=>Fo.kidForm(i),pickkid:i=>{st.kid=i;draw()},delk:id=>{const o=S.kinder[id];put('kinder',id,null);close();toast('Gelöscht',()=>put('kinder',id,o))},
+ size:i=>{st.size[kid().id]=+i;draw()},minus:c=>cnt(c,-1),plusc:c=>cnt(c,1),buy:()=>{const k=kid(),z=curSize(k),w=k.kleid?.[z]||{},ids=addShop(SET.map(([c,n,t])=>({t:`${n} Größe ${z}`,q:t-(+w[c]||0)})).filter(x=>x.q>0).map(x=>({...x,q:x.q+' Stück'})),'kleid');toast(ids.length?`${ids.length} Sachen auf der Einkaufsliste`:'Steht schon auf der Liste',ids.length?()=>ids.forEach(i=>put('einkauf',i,null)):null)},
+ moment:()=>Fo.momentForm(''),openm:i=>Fo.momentForm(i),delm:id=>{const o=S.momente[id];put('momente',id,null);close();toast('Gelöscht',()=>put('momente',id,o))},mshare:id=>{close();Fl.karte(id)},card:()=>Fl.karte(),kartesend:async()=>{const b=await Fl.F.blob?.();if(b){const r=await give('familienkram-karte.jpg',b);if(r==='fail')toast('Verschicken ging hier nicht.')}},
+ frage:i=>Fo.frageForm(i),fragedone:id=>{const q=S.fragen[id];q.a?patch('fragen',id,{a:''}):patch('fragen',id,{a:'Geklärt'})},delq:id=>{const o=S.fragen[id];put('fragen',id,null);close();toast('Gelöscht',()=>put('fragen',id,o))},
+ sickstart:()=>put('krank',nid(),{kid:kid().id,from:today(),log:[]}),sick:k=>Fo.sickForm(k),sickend:()=>{const i=illness();patch('krank',i.id,{to:today()});toast('Schön, dass es besser geht')},sickdel:t=>{const i=illness(),o=i.log;patch('krank',i.id,{log:o.filter(l=>l.t!=t)});toast('Entfernt',()=>patch('krank',i.id,{log:o}))},
+ sickshare:()=>{const i=illness();shareText(`${kid().name}, krank seit ${fmt(i.from,dm)}\n`+[...i.log].sort((a,b)=>a.t-b.t).map(l=>`${new Date(l.t).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}: ${l.k==='temp'?l.v+' °C':(LOGK[l.k]?.[0]||'')+' '+l.v}`).join('\n'))},
+ kt:x=>{const[p,n]=x.split('|'),k=kid(),y=today().slice(0,4),o=k.kt?.[y]||{};patch('kinder',k.id,{kt:{...k.kt,[y]:{...o,[p]:Math.max(0,(o[p]||0)+ +n)}}})},notform:()=>Fo.notForm(),notshare:()=>shareText(byText()),
+ ez:()=>kid()?Fo.ezForm(''):Fo.kidForm(''),openez:i=>Fo.ezForm(i),delez:r=>{const[a,n]=r.split(':'),k=S.kinder[a];patch('kinder',a,{ez:k.ez.filter((_,i)=>i!=n)});close();toast('Gelöscht',()=>put('kinder',a,k))},
+ wo:i=>Fo.woForm(i),delw:id=>{const o=S.wo[id];put('wo',id,null);close();toast('Gelöscht',()=>put('wo',id,o))},fillt:t=>{$('t').value=t;$('o').focus()},
+ picopen:id=>{const s=Fo.sheet;if(!s?.pics)return;$('fs').dataset.from='item';Fl.foto(id)},picdel:id=>{if(Fo.sheet?.pics){Fo.sheet.pics=Fo.sheet.pics.filter(p=>p!==id);Fo.drawPics()}fsClose()},picshare:async id=>{const b=await photoGet(id);if(b&&await give('rechnung.jpg',b)==='fail')toast('Verschicken ging hier nicht.')},
+ // Zu zweit
+ denk:()=>Fl.denk(),hut:()=>Fl.hut(),setHut:x=>{const[k,w]=x.split('|');S.hut[k]?.w===w?put('hut',k,null):put('hut',k,{w});Fl.hut()},wald:()=>Fl.wald(),waldsel:w=>Fl.wald(w),dellog:id=>{const o=S.log[id];put('log',id,null);Fl.wald();toast('Entfernt',()=>{put('log',id,o);Fl.F?.n==='wald'&&Fl.wald()})},
+ extra:()=>show('extra','',`${Fo.hd('Schon erledigt')}<label>Was hast du gemacht?<input id="t" required maxlength="120" placeholder="Drei Stunden getragen, bis er schlief"></label><label>Wer<select id="w">${Fo.opt([...members().map(m=>[m,m]),['beide','Beide zusammen']],me())}</select></label><div class="bar"><button class="btn go">Eintragen</button></div>`),
+ talk:()=>Fl.talk(0),talkgo:i=>{Fl.talk(+i);if(+i===5)Fl.talkSave()},mood:x=>{const[m,v]=x.split('|');Fl.F.mood[m]=+v;Fl.talk()},thank:id=>{const l=S.log[id],i=Fl.F.th.findIndex(t=>t.id===id);if(i>=0)Fl.F.th.splice(i,1);else{const to=members().includes(l.w)?l.w:other(),from=members().slice(0,2).find(m=>m!==to)||me();Fl.F.th.push({id,to,from,t:l.t})}const y=$('fs').scrollTop;Fl.talk();$('fs').scrollTop=y},
+ talkwho:x=>{const[id,m]=x.split('|'),y=$('fs').scrollTop;patch('items',id,{who:S.items[id].who===m?'':m});Fl.talk();$('fs').scrollTop=y},talkdrop:x=>{const[id,w]=x.split('|'),o=S.items[id],y=$('fs').scrollTop;w==='weg'?put('items',id,null):patch('items',id,{date:plus(today(),+w)});Fl.talk();$('fs').scrollTop=y;toast(w==='weg'?'Weg':'Verschoben',()=>{put('items',id,o);Fl.F?.n==='talk'&&Fl.talk()})},
+ free:x=>{const[k,f,v]=x.split('|'),o=Fl.F.free[k]??={},y=$('fs').scrollTop;if(o[f]===v)delete o[f];else o[f]=v;if(f==='d'&&o.d&&!o.z)o.z='19:30';Fl.talk();$('fs').scrollTop=y},seen:i=>setDev({seen:[...(dev().seen||[]),...i.split(' ')].slice(-200)}),
+ syncopen:()=>{if($('sh').open)close();Fl.abgleich()},syncshow:()=>Fl.abgleich('show'),syncscan:()=>Fl.abgleich('scan'),syncfile:async()=>{const j=JSON.parse(await bundle(true));j.from=me();const r=await give('familienkram-abgleich.json',JSON.stringify(j));if(r===true)toast('Jetzt auf dem anderen Handy öffnen');else if(r==='fail')toast('Verschicken ging hier nicht.')},
+ // Daten
+ dump:()=>Fo.dumpForm(),sort:()=>{found=$('dump').value.split(/\n|;|,(?=\s)/).map(x=>x.trim()).filter(Boolean).slice(0,60).map(x=>{const p=parse(x);if(!p.date&&/kaufen|besorgen/i.test(x)&&p.cat!=='medi')return{shop:1,title:p.title.replace(/\s*(ein)?(kaufen|besorgen)\s*/ig,' ').trim()};if(/geburtstag|hochzeitstag/i.test(x)&&p.date)return{fest:1,name:p.title.replace(/\b(hat|am|geburtstag|hochzeitstag|von)\b/ig,'').replace(/\s+/g,' ').trim(),occ:/hochzeit/i.test(x)?'Hochzeitstag':'Geburtstag',date:p.date};return{...p,cat:p.cat||'haus'}}).filter(x=>x.title||x.name);
+  $('found').innerHTML=found.length?`<h3 style="margin-top:20px">${found.length} gefunden</h3>${found.map((f,n)=>`<label class="ck"><input type="checkbox" id="c${n}" checked><span><b>${esc(f.fest?`${f.occ}: ${f.name}`:f.title)}</b><br><span class="soft">${f.shop?'Einkaufsliste':f.fest?'Geschenke':CAT[f.cat].n}${f.date?' · '+fmt(f.date):''}${f.time?', '+esc(f.time)+' Uhr':''}</span></span></label>`).join('')}<div class="bar"><button type="button" class="btn go" data-a="takeall">Übernehmen</button></div>`:'<p>Nichts gefunden.</p>'},
+ takeall:()=>{let n=0;found.forEach((f,i)=>{if(!$('c'+i).checked)return;n++;if(f.shop)addShop(shopParse(f.title));else if(f.fest)put('feste',nid(),{name:f.name,occ:f.occ,date:f.date,noyear:true,ideas:[]});else put('items',nid(),{...base0,...f,who:owner(CAT[f.cat].h),step:f.cat==='geld'&&/einreich/i.test(f.title)?1:f.cat==='medi'&&/abhol/i.test(f.title)?2:f.cat==='kind'&&f.date?1:0,created:today()})});close();toast(`${n} Sachen aus dem Kopf`)},
+ calform:()=>Fo.calForm(()=>{const n=calList(fv()).length;return n===1?'1 Eintrag':n+' Einträge'}),calsave:()=>toCal(calList(fv())),ics:id=>toCal([{...S.items[id],id}]),caldone:()=>{setDev({exp:Fo.sheet.exp})},callink:()=>{setDev({exp:Fo.sheet.exp});copy(Fo.sheet.u)},calfile:async()=>{const s=Fo.sheet;if(await give('familienkram.ics',s.d)===true)setDev({exp:s.exp})},
+ backup:saveFile,notebackup:async()=>{if(await shareText(await noteText())){backed();toast('Gesichert')}},notepaste:async()=>{try{const r=await noteTake($('fm').querySelector('[data-note]').value);close();toast(`${r.n} Einträge übernommen`)}catch{toast('Der Text ist unvollständig. Bitte die ganze Notiz kopieren.')}},
+ snap:async k=>{const n=await store.snapBack(k);close();toast(n?`Stand vom ${fmt(k.slice(0,10),dm)} ist zurück`:'Das ist schon der aktuelle Stand')},appshare:()=>shareText('Familienkram denkt mit: Termine, Einkauf, Kind und faire Aufteilung. Alle Daten bleiben auf deinem Handy.',base()),
+ wipe:async()=>{const e=$('wipe');if(!e.dataset.sure){e.dataset.sure=1;e.textContent='Wirklich alles löschen? Noch einmal tippen';return}await store.wipe();close();st.kid='';toast('Alle Daten sind gelöscht')}
+};
+function rename(n){const old=members();if(JSON.stringify(old)===JSON.stringify(n))return;const M=Object.fromEntries(old.map((o,i)=>[o,n[i]||'']).filter(([a,b])=>a!==b)),r=w=>w in M?M[w]:w;setConf({members:n});
+ for(const c of['items','hut','log'])for(const d of all(c)){const k=c==='items'?'who':'w';if(d[k]in M){const v=r(d[k]);v||c!=='hut'?patch(c,d.id,{[k]:v}):put(c,d.id,null)}}for(const k of all('kinder')){const ez=(k.ez||[]).map(e=>({...e,who:r(e.who)||e.who}));if(JSON.stringify(ez)!==JSON.stringify(k.ez||[]))patch('kinder',k.id,{ez})}if(dev().me in M)setDev({me:r(dev().me)||n[0]})}
+function saveFest(keep){const v=fv(),s=Fo.sheet,id=s.id||nid(),o=S.feste[s.id]||{};if(!v.name.trim())return false;if(!AUTO.includes(v.occ)&&!v.date){toast('Bitte noch ein Datum wählen.');return false}put('feste',id,{...o,name:v.name.trim(),occ:v.occ,date:AUTO.includes(v.occ)?'':v.date,noyear:v.noyear,rel:v.rel,budget:num(v.budget)||'',likes:v.likes});if(!keep){if(!s.id){Fo.festForm(id);toast('Gespeichert. Jetzt Ideen sammeln.')}else close()}return true}
+
+$('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo.sheet;if(!s)return;const{id,kind}=s;
+ if(kind==='item'){let t=v.title.trim();const p=id?{}:parse(t);if(!id&&(p.date||p.time||p.amount)&&p.title)t=p.title;if(!t)return;const o=S.items[id]||{created:today()},c=v.cat,n=id||nid();put('items',n,{...o,title:t,cat:c,date:v.date||(v.time?today():''),time:v.time,step:CAT[c].s.length?+v.step||0:0,who:v.who,repeat:v.repeat,amount:c==='geld'||c==='kleid'?num(v.amount):0,supply:c==='medi'?+v.supply||0:0,note:v.note,ref:v.ref,pics:s.pics||[]});close();if(Fl.F?.n==='talk')Fl.talk();S.items[n].date?toast('Gespeichert',()=>A.ics(n),'In den Kalender'):toast('Gespeichert')}
+ if(kind==='shop'){const o=S.einkauf[id];if(o)patch('einkauf',id,{t:v.s_t.trim()||o.t,q:v.s_q.trim(),g:v.s_g});close()}
+ if(kind==='fest')saveFest();
+ if(kind==='kid'){const i=id||nid();st.kid=i;put('kinder',i,{...S.kinder[id],name:v.name.trim(),birth:v.birth});close();A.tab('kind')}
+ if(kind==='ez'){if(v.end&&v.end<v.start)return toast('Das Ende liegt vor dem Beginn.');const[a,n]=id?id.split(':'):[v.ezkid||kid().id,''],k=S.kinder[a],l=[...(k.ez||[])];l[n===''?l.length:+n]={who:v.ezwho,start:v.start,end:v.end};patch('kinder',a,{ez:l});close();toast('Gespeichert. Die Fristen kommen von selbst.')}
+ if(kind==='moment'){const n=id||nid();put('momente',n,{...S.momente[id],t:v.t.trim(),first:v.first,d:isD(v.d)?v.d:today(),kid:v.mkid??S.momente[id]?.kid??kid()?.id??'',pic:s.pic||''});close();toast('Festgehalten',()=>Fl.karte(n),'Als Karte')}
+ if(kind==='frage'){put('fragen',id||nid(),{...S.fragen[id],t:v.t.trim(),a:v.a?.trim()||'',kid:S.fragen[id]?.kid||kid().id});close();toast('Steht auf der Liste für die Praxis')}
+ if(kind==='sick'){const i=illness();patch('krank',i.id,{log:[...(i.log||[]),{t:v.tm?+new Date(v.tm):Date.now(),k:id,v:id==='temp'?String(num(v.v)).replace('.',','):v.v.trim(),w:named()?me():''}]});close()}
+ if(kind==='not'){patch('kinder',id,{not:Object.fromEntries(NOT.map(([k])=>[k,(v['n_'+k]||'').trim()]))});close();toast('Gespeichert')}
+ if(kind==='wo'){put('wo',id||nid(),{t:v.t.trim(),o:v.o.trim()});close()}
+ if(kind==='meal'){const z=v.mz.split(/,(?!\d)|\n/).map(x=>x.trim()).filter(Boolean);v.mn.trim()?put('essen',id,{n:v.mn.trim(),z,in:false}):put('essen',id,null);if(v.mk&&v.mn.trim()){const g=all('gerichte').find(x=>x.n===v.mn.trim());put('gerichte',g?.id||nid(),{n:v.mn.trim(),z})}close()}
+ if(kind==='bre'){setConf({sb:num(v.sb),bre:num(v.bre)});close()}
+ if(kind==='extra'){log(v.t.trim(),'haus',v.w);close();if(Fl.F?.n==='wald')Fl.wald(monday(today()))}
+ if(kind==='set'){const m=v.mem.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);if(m.length)rename(m);setConf({land:v.land,kk:v.kk,talk:+v.talk});setDev({me:m.includes(v.me)?v.me:m[0]});close();toast('Gespeichert')}});
+$('fm').addEventListener('input',Fo.live);
+document.addEventListener('change',async e=>{const t=e.target,f=t.files;if(!f?.length)return;
+ if('imp'in t.dataset)restore(f[0]);
+ if('pics'in t.dataset){for(const x of f){const id='p'+nid();try{await photoPut(id,await shrink(x,1800,.8));Fo.sheet?.pics?.push(id)}catch{toast('Das Bild ließ sich nicht lesen.')}}Fo.drawPics()}
+ if('mpic'in t.dataset){const id='p'+nid();try{await photoPut(id,await shrink(f[0]));if(Fo.sheet?.kind==='moment'){Fo.sheet.pic=id;$('mpic').innerHTML=`<img data-pic="${id}" alt="">`;pics($('mpic'))}}catch{toast('Das Bild ließ sich nicht lesen.')}}
+ t.value=''});
+$('sh').addEventListener('close',()=>{if(Fo.sheet)close();draw()});$('fs').addEventListener('close',()=>{if(Fl.F)fsClose();if($('sh').open)$('sh').append($('toast'));draw()});
+$('sh').addEventListener('click',e=>{if(e.target===$('sh'))close()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset.id)});
+document.addEventListener('submit',e=>{if(e.target.id==='ef'){e.preventDefault();const v=$('neu').value;$('neu').value=draft.neu='';addShop(shopParse(v));requestAnimationFrame(()=>requestAnimationFrame(()=>$('neu')?.focus()))}});
+document.addEventListener('input',e=>{if(e.target.id==='neu')draft.neu=e.target.value;if(e.target.id==='q'){st.q=e.target.value;draw()}});
+document.addEventListener('paste',e=>{if(e.target.id!=='neu')return;const t=e.clipboardData?.getData('text')||'';if(t.trim().includes('\n')){e.preventDefault();toast(`${addShop(shopParse(t)).length} Sachen eingefügt`)}});
+
+/* ---------- Start ---------- */
+try{const t=localStorage.fk_tab;if(VIEWS[t])st.tab=t==='geschenke'?'planen':t}catch{}
+store.rules(Object.keys(CAT),OCC,Object.keys(REP));
+listen(()=>draw(),k=>{$('msg').hidden=false;$('msg').textContent=k==='blocked'?'Bitte schließ andere Fenster dieser App.':'Speichern hat nicht geklappt. Bitte App neu öffnen.'});
+nav();
+load().then(()=>{store.purge();$('msg').hidden=true;render();if(!conf().setup&&!all('items').length&&!kids().length&&!(/iPhone|iPad|Android/.test(navigator.userAgent)&&!alone()))Fl.setup(0);gc()}).catch(()=>{$('msg').textContent='Der Speicher lässt sich nicht öffnen. Im privaten Modus kann die App nichts behalten.';render()});
+async function gc(){try{const used=new Set();all('momente').forEach(m=>m.pic&&used.add(m.pic));all('items').forEach(i=>(i.pics||[]).forEach(p=>used.add(p)));const d=await new Promise((ok,no)=>{const q=indexedDB.open('familienkram');q.onsuccess=()=>ok(q.result);q.onerror=no}),t=d.transaction('photos').objectStore('photos').getAllKeys();t.onsuccess=()=>{for(const k of t.result)if(!used.has(k)&&parseInt(k.slice(1,9),36)<Date.now()-14*864e5)photoDel(k);d.close()}}catch{}}
+let day=today(),ph=phase();setInterval(()=>{if(document.visibilityState==='visible'&&(today()!==day||phase()!==ph)){day=today();ph=phase();store.snapshot();draw()}},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(today()!==day||phase()!==ph)){day=today();ph=phase();store.snapshot();draw()}});
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol!=='file:'){let reg;navigator.serviceWorker.register('sw.js').then(r=>{reg=r;r.update().catch(()=>{})}).catch(()=>{});document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&reg?.update().catch(()=>{}));let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('Neue Fassung ist da',()=>location.reload(),'Neu laden');had=true})}

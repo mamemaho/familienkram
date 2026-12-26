@@ -1,21 +1,35 @@
 # Familienkram
 
-Familien-Organizer fürs Handy: Termine, Einkaufsliste, Medikamente, Rechnungen, Kindertermine, Geschenke und Elternzeit.
+Eine App für Eltern in Elternzeit und im Job, die mitdenkt: Termine, Einkauf, Kind, Papierkram und faire Aufteilung. Sie läuft offline vom Startbildschirm.
 
-Die App läuft offline im Browser oder vom Startbildschirm. Alle Einträge liegen nur auf dem jeweiligen Gerät (IndexedDB), es gibt weder Konto noch Server.
+Alle Einträge liegen nur auf dem jeweiligen Gerät (IndexedDB). Es gibt weder Konto noch Server, die App lädt nichts von fremden Adressen. Zwei Handys gleichen sich per QR-Code oder Datei ab.
 
 ## Installieren
 
-Seite am Handy öffnen, „Zum Home-Bildschirm“ oder „App installieren“ wählen und erst danach Daten eintragen.
+Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschirm“. Auf Android in Chrome „App installieren“. Erst danach Daten eintragen.
 
-## Ändern
+## Aufbau
 
-`index.html` enthält die ganze App. Nach jeder Änderung `VERSION` in `sw.js` erhöhen, sonst zeigen installierte Apps weiter die alte Fassung.
+| Datei | Aufgabe |
+|---|---|
+| `js/app.js` | Start und alle Aktionen |
+| `js/views.js` | die fünf Reiter |
+| `js/flows.js` | geführte Abläufe: Einrichten, Wochengespräch, Hüte, Wald, Abgleich, Karte |
+| `js/forms.js` | Eingabeblätter |
+| `js/content.js` | Inhalte: Vorsorge, Vorschläge, Zuständigkeiten, Gerichte, Geschenkideen |
+| `js/scene.js` | gezeichnete Szene und Baum |
+| `js/store.js` | Speicher, Zwischenstände, Zusammenführen |
+| `js/sync.js` | QR-Abgleich, Dateien, Kalender |
+| `kalender.html` | übernimmt Termine in Safari in den Kalender |
 
-Sicherungsdateien (`familienkram-sicherung-….json`) enthalten persönliche Daten und gehören nicht in dieses Repository.
+Kein Build-Schritt. Nach jeder Änderung `node tools/version.mjs` ausführen, sonst zeigen installierte Apps weiter die alte Fassung.
 
-## Hinweise
+Sicherungs- und Abgleichdateien enthalten persönliche Daten und gehören nicht in dieses Repository.
 
-U-Zeiträume nach der Kinder-Richtlinie des G-BA, Impftermine nach STIKO 2026. Kein Ersatz für die Beratung in der Kinderarztpraxis.
+## Quellen der Inhalte
 
-Schriften: Gabarito und Figtree, Lizenz siehe `*-LICENSE.txt`.
+U-Untersuchungen: Kinder-Richtlinie des G-BA. Zahnvorsorge: Früherkennungsrichtlinie des G-BA. Impfungen: STIKO 2026. Beikost: Netzwerk Gesund ins Leben. Fristen: BEEG, TzBfG, VVG, Deutsche Rentenversicherung, Finanzverwaltung NRW. Stand Dezember 2026, ohne Gewähr. Die App ersetzt keine ärztliche, rechtliche oder steuerliche Beratung.
+
+## Fremde Bestandteile
+
+Schriften Gabarito und Figtree (SIL Open Font License), jsQR (Apache 2.0), qrcode-generator (MIT). Lizenztexte liegen bei den Dateien.

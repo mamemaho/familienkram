@@ -1,0 +1,46 @@
+// Packen, QR-Abgleich, Dateien und Kalender
+import {$,today,D,iso,plus,now} from './util.js';
+import {S,dump,merge,old2docs,setDev,backed,photoGet,photoPut,dev} from './store.js';
+export const ios=()=>/iPhone|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+export const alone=()=>matchMedia('(display-mode:standalone)').matches||!!navigator.standalone;
+
+const flow=async(b,T,f)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new T(f))).arrayBuffer());
+export async function pack(o){const b=new TextEncoder().encode(typeof o==='string'?o:JSON.stringify(o));let r=b,f=0;if('CompressionStream'in self)try{r=await flow(b,CompressionStream,'deflate-raw');f=1}catch{r=b}const u=new Uint8Array(r.length+1);u[0]=f;u.set(r,1);return u}
+export async function unpack(u){const b=u.subarray(1);return new TextDecoder().decode(u[0]?await flow(b,DecompressionStream,'deflate-raw'):b)}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)}, un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+export const url64=async o=>b64(await pack(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+
+/* ---------- QR ---------- */
+const PART=480;
+const lib=n=>new Promise((ok,no)=>{if(self[n==='jsQR'?'jsQR':'qrcode'])return ok();const s=document.createElement('script');s.src=`lib/${n}.js`;s.onload=ok;s.onerror=no;document.head.append(s)});
+export async function frames(o){await lib('qrcode');const u=await pack(o),n=Math.ceil(u.length/PART),a=(Math.random()*256)|0,b=(Math.random()*256)|0;if(n>250)throw new Error('zu groß');
+ return Array.from({length:n},(_,i)=>{const p=u.subarray(i*PART,(i+1)*PART);let s=String.fromCharCode(70,75,2,a,b,n,i);for(const x of p)s+=String.fromCharCode(x);const q=self.qrcode(0,'L');q.addData(s,'Byte');q.make();return q})}
+export function draw(c,q){const n=q.getModuleCount(),k=Math.max(2,Math.floor(Math.min(1200,c.clientWidth*(devicePixelRatio||1))/(n+8)));c.width=c.height=k*(n+8);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.width);x.fillStyle='#000';for(let r=0;r<n;r++)for(let i=0;i<n;i++)if(q.isDark(r,i))x.fillRect((i+4)*k,(r+4)*k,k,k)}
+export function collector(){let sid='',n=0,got=[];return{add(b){if(!b||b.length<8||b[0]!==70||b[1]!==75||b[2]!==2)return null;const s=b[3]+'-'+b[4];if(s!==sid){sid=s;n=b[5];got=[]}got[b[6]]=Uint8Array.from(b.slice(7));return this.state()},state:()=>({n,got:Array.from({length:n},(_,i)=>!!got[i]),full:n>0&&got.filter(Boolean).length===n}),async data(){const t=got.reduce((a,p)=>a+p.length,0),u=new Uint8Array(t);let i=0;for(const p of got){u.set(p,i);i+=p.length}return JSON.parse(await unpack(u))}}}
+export async function scan(video,onstate){await lib('jsQR');const m=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}}});video.srcObject=m;video.setAttribute('playsinline','');video.muted=true;await video.play();
+ const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),col=collector();let on=true,last='';c.width=c.height=720;
+ const stop=()=>{on=false;m.getTracks().forEach(t=>t.stop())};
+ const step=()=>{if(!on)return;if(video.videoWidth){const s=Math.min(video.videoWidth,video.videoHeight);x.drawImage(video,(video.videoWidth-s)/2,(video.videoHeight-s)/2,s,s,0,0,720,720);const r=self.jsQR(x.getImageData(0,0,720,720).data,720,720,{inversionAttempts:'dontInvert'});if(r){const st=col.add(r.binaryData);if(st){const k=st.got.join();if(k!==last){last=k;onstate(st,st.full?col:null)}if(st.full)return stop()}}}setTimeout(step,20)};step();return stop}
+
+/* ---------- Dateien ---------- */
+const file=(f,d)=>new File([d],f,{type:f.endsWith('.ics')?'text/calendar':f.endsWith('.jpg')?'image/jpeg':'application/json'});
+export const canShare=f=>{try{return!!navigator.canShare?.({files:[f]})}catch{return false}};
+export async function give(name,data){const f=data instanceof Blob?new File([data],name,{type:data.type}):file(name,data);
+ if((ios()||/Android/.test(navigator.userAgent))&&canShare(f)){try{await navigator.share({files:[f]});return true}catch(e){return e.name==='AbortError'?false:'fail'}}
+ if(ios()&&alone())return'fail'; // Downloads frieren installierte Web-Apps auf dem iPhone ein
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
+const toB64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+export async function bundle(photos){const o={app:'familienkram',v:2,at:new Date().toISOString(),docs:dump()};if(photos){o.photos={};const ids=new Set();for(const m of Object.values(S.momente))m.pic&&ids.add(m.pic);for(const i of Object.values(S.items))(i.pics||[]).forEach(p=>ids.add(p));for(const id of ids){const b=await photoGet(id).catch(()=>null);if(b)o.photos[id]=await toB64(b)}}return JSON.stringify(o)}
+export async function take(text){const j=JSON.parse(text);let r;if(j.v===2&&j.docs)r=await merge(j.docs);else if(j.items||j.einkauf||j.kinder)r=await merge(old2docs(j));else throw new Error('fremd');
+ for(const[id,d]of Object.entries(j.photos||{})){const m=/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(d);if(/^\w+$/.test(id)&&m&&!await photoGet(id))await photoPut(id,new Blob([un64(m[2])],{type:m[1]}))}
+ if(j.from){await setDev({sync:today()});}return{...r,from:j.from}}
+export const noteText=async()=>`Familienkram-Sicherung vom ${new Date().toLocaleDateString('de-DE')}\nFAMILIENKRAM2:${b64(await pack({v:2,docs:dump()}))}:ENDE`;
+export async function noteTake(t){t=t.replace(/\s+/g,'');let m=t.match(/FAMILIENKRAM2:([A-Za-z0-9+/=]+):ENDE/);if(m)return take(await unpack(un64(m[1])));m=t.match(/FAMILIENKRAM1:([A-Za-z0-9+/=]+):ENDE/);if(m)return take(new TextDecoder().decode(un64(m[1])));throw new Error('unvollständig')}
+export async function shrink(f,max=1500,q=.82){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(ok,'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
+
+/* ---------- Kalender ---------- */
+const icsT=s=>String(s||'').replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n');
+export function ics(l){const s=new Date().toISOString().replace(/[-:]|\.\d+/g,'');return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Familienkram//DE','CALSCALE:GREGORIAN',...l.flatMap(i=>{const d=i.date.replace(/-/g,''),r={d1:'DAILY',w1:'WEEKLY',w2:'WEEKLY;INTERVAL=2',m1:'MONTHLY',m3:'MONTHLY;INTERVAL=3',m6:'MONTHLY;INTERVAL=6',m12:'YEARLY'}[i.repeat];let a,z;if(i.time){const e=D(i.date);e.setHours(+i.time.slice(0,2)+1,+i.time.slice(3));a=`DTSTART:${d}T${i.time.replace(':','')}00`;z=`DTEND:${iso(e).replace(/-/g,'')}T${String(e.getHours()).padStart(2,'0')}${i.time.slice(3)}00`}else{a=`DTSTART;VALUE=DATE:${d}`;z=`DTEND;VALUE=DATE:${plus(i.date,1).replace(/-/g,'')}`}
+ const al=t=>['BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsT(i.title)}`,`TRIGGER:${t}`,'END:VALARM'];
+ return['BEGIN:VEVENT',`UID:${i.id}@familienkram`,`DTSTAMP:${s}`,a,z,`SUMMARY:${icsT(i.title)}`,...(i.note?[`DESCRIPTION:${icsT(i.note)}`]:[]),...(r?[`RRULE:FREQ=${r}`]:[]),...al(i.time?'-PT2H':'PT9H'),...(i.al?al(i.al):[]),'END:VEVENT']}),'END:VCALENDAR'].map(l=>l.replace(/(.{60})(?=.)/gu,'$1\r\n ')).join('\r\n')+'\r\n'}
+export const base=()=>location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');

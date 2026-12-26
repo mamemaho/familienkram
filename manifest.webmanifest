@@ -2,28 +2,17 @@
  "id": "./",
  "name": "Familienkram",
  "short_name": "Familienkram",
+ "description": "Denkt mit: Termine, Einkauf, Kind, Papierkram und faire Aufteilung. Alle Daten bleiben auf dem Gerät.",
  "lang": "de",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#ffd02e",
- "theme_color": "#ffd02e",
+ "orientation": "portrait",
+ "background_color": "#1b5f9c",
+ "theme_color": "#1b5f9c",
  "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
  ]
 }
