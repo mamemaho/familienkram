@@ -26,7 +26,7 @@ Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschir
 
 Kein Build-Schritt. Nach jeder Änderung `node tools/version.mjs` ausführen, sonst zeigen installierte Apps weiter die alte Fassung.
 
-Sicherungs- und Abgleichdateien enthalten persönliche Daten und gehören nicht in dieses Repository.
+Sicherungs- und Abgleichdateien enthalten persönliche Daten und gehören nicht in dieses Repository. Sicherungen lassen sich mit einem Kennwort verschlüsseln (AES-GCM, Schlüssel aus PBKDF2 mit 310.000 Durchläufen).
 
 ## Quellen der Inhalte
 

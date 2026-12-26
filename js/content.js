@@ -64,11 +64,11 @@ const AGE=[
  ['absich',2,14,'geld','Familie absichern','Was passiert, wenn einer von euch länger ausfällt? Risikoleben und Berufsunfähigkeit einmal durchgehen, dann ist das Thema aus dem Kopf.'],
  ['sorge',3,20,'amt','Sorgerechtsverfügung schreiben','Wer soll sich kümmern, falls euch beiden etwas passiert? Handschriftlich, mit Datum und Unterschrift, jeder für sich. Unangenehm, aber danach schläft es sich besser.'],
  ['kita',3,11,'amt','Kita- oder Tagespflegeplatz anmelden','Viele Städte vergeben die Plätze im Winter für das Kita-Jahr ab August. Ab dem ersten Geburtstag habt ihr einen Rechtsanspruch auf Betreuung.'],
- ['beikost',3.5,6,'kind','Beikost vorbereiten','Los geht es frühestens mit Beginn des 5. und spätestens mit Beginn des 7. Monats. Ihr braucht Hochstuhl, weichen Löffel und Lätzchen.'],
+ ['beikost',3.5,6,'kind','Beikost vorbereiten','Los geht es frühestens mit Beginn des 5. und spätestens mit Beginn des 7. Monats. Weiche Löffel und Lätzchen reichen. Gefüttert wird anfangs auf dem Schoß, der Hochstuhl kommt, wenn euer Kind allein sitzt.'],
  ['babysitter',4,16,'wir','Jemanden zum Aufpassen einspielen','Erst eine halbe Stunde, dann länger. So gibt es bald wieder einen Abend zu zweit.'],
  ['bett',5,9,'haus','Babybett tiefer stellen','Bevor sich euer Kind hochzieht, gehört die Matratze auf die unterste Stufe.'],
  ['sicher',5,9,'haus','Wohnung kindersicher machen','Bevor das Krabbeln losgeht: Steckdosen, Treppen, Regale. Putzmittel und Medikamente nach oben.'],
- ['zahn',5,9,'kind','Zahnbürste fürs Baby','Geputzt wird ab dem ersten Zahn. Die erste Zahnvorsorge Z1 liegt im 6. bis 9. Lebensmonat.'],
+ ['zahn',5,9,'kind','Zahnbürste fürs Baby','Geputzt wird ab dem ersten Zahn. Bekommt euer Kind Vitamin D mit Fluorid, klärt in der Praxis, welche Zahnpasta dazu passt. Die erste Zahnvorsorge Z1 liegt im 6. bis 9. Lebensmonat.'],
  ['buggy',6,12,'kleid','Sportsitz oder Buggy','Sitzt euer Kind sicher allein, ist die Wanne bald zu eng.'],
  ['sitz',9,16,'kleid','Autositz prüfen','Ragt der Kopf über den Rand der Babyschale, ist sie zu klein. Nach der i-Size-Norm fahren Kinder bis mindestens 15 Monate rückwärts.'],
  ['schuhe',10,16,'kleid','Erste Schuhe','Erst kaufen, wenn euer Kind draußen frei läuft. Füße vorher messen lassen.'],
@@ -97,7 +97,7 @@ const YEAR=[
  ['ruhe','12-08','12-22','wir','Feiertage absprechen','Wer ist wann wo? Und welcher Tag gehört nur euch?']
 ];
 // Was sich zu einem Vorschlag gleich auf die Einkaufsliste setzen lässt
-export const SHOP={beikost:['Hochstuhl','Weiche Breilöffel','Lätzchen'],zahn:['Babyzahnbürste','Kinderzahnpasta mit Fluorid'],sicher:['Steckdosensicherungen','Türschutzgitter','Kantenschutz'],sonne:['Sonnenhut','Sonnencreme für Kinder'],apo1:['Kochsalz-Nasentropfen','Pflaster'],apo2:['Kochsalz-Nasentropfen','Pflaster'],herbst:['Regenhose','Gummistiefel'],laterne:['Laternenstab','Transparentpapier']};
+export const SHOP={beikost:['Weiche Breilöffel','Lätzchen','Pastinaken oder Möhren'],zahn:['Babyzahnbürste','Kinderzahnpasta'],sicher:['Steckdosensicherungen','Türschutzgitter','Kantenschutz'],sonne:['Sonnenhut','Dünne lange Kleidung'],apo1:['Kochsalz-Nasentropfen','Pflaster'],apo2:['Kochsalz-Nasentropfen','Pflaster'],herbst:['Regenhose','Gummistiefel'],laterne:['Laternenstab','Transparentpapier']};
 export const LINK={rente:'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/261106-kindererziehungszeiten-vaeter.html',ezan:'https://familienportal.de/familienportal/familienleistungen/elternzeit/faq/wann-und-wie-muss-ich-elternzeit-beantragen--124810',beikost:'https://www.verbraucherzentrale.de/wissen/lebensmittel/gesund-ernaehren/beikost-bereit-fuer-den-brei-62024',steuer:'https://www.finanzamt.nrw.de/steuerinfos/weitere-themen/steuererklaerung/abgabepflichten-und-fristen'};
 export function ahead({kids,conf,land,kk,start,end}){ // alle Vorschläge, deren Zeitraum [start,end] berührt
  const out=[],T=today(),y0=+start.slice(0,4),y1=+end.slice(0,4),add=(k,c,t,w,from,due,x={})=>{if(from<=end&&due>=start)out.push({k,cat:c,t,w,from,due,...x})};
