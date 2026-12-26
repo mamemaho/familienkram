@@ -1,8 +1,9 @@
 // Suche über alles und das Blatt für schwere Tage
-import {$,esc,D,today,now,plus,fmt,dm} from './util.js';
-import {CAT} from './content.js';
+import {$,esc,D,today,now,plus,mon,fmt,dm} from './util.js';
+import {CAT,parse} from './content.js';
 import {S,all} from './store.js';
-import {entries,NOT,kids,me,other,named,av} from './views.js';
+import {entries,NOT,kids,me,other,named,members,owner,av} from './views.js';
+import {icsRead} from './sync.js';
 import {hd,show,opt} from './forms.js';
 const X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 const flat=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
@@ -34,3 +35,16 @@ export function schwer(){const{must,soft}=hard(),T=today(),o=named()&&other(),da
  <h3 style="margin:24px 2px 8px">Hilfe holen</h3><div class="bar">${X('hardask',o?`${esc(o)} um Hilfe bitten`:'Um Hilfe bitten')}${kids().length&&!ill?X('hardsick','Kind ist krank'):''}</div>
  ${S.essen[T]?.n?'':`<h3 style="margin:24px 2px 8px">Zum Essen reicht</h3><p>${FIX[Math.floor(now()/864e5)%FIX.length]}.</p>`}
  ${lit?'':`<div class="bar" style="margin-top:22px">${X('hardlight','Durchgehalten, ein Licht an den Baum')}</div>`}`)}
+
+/* ---------- Müllkalender, Kita, Verein ---------- */
+const TONNE=/müll|tonne|papier|\bbio|wertstoff|gelb|sperr|grünschnitt|restabfall|abfuhr/i;let G=[];
+export function icsForm(){G=[];show('einlesen','',`${hd('Kalenderdatei einlesen')}<p>Müllabfuhr, Schließtage der Kita, Trainingsplan: Viele Städte, Kitas und Vereine bieten eine Kalenderdatei mit der Endung .ics an. In Safari den Link lange drücken, „Verknüpfte Datei laden“ wählen und die Datei hier öffnen.</p><div class="bar"><label class="btn go" style="margin:0;font-size:16px">Datei auswählen<input type="file" accept=".ics,text/calendar" data-ics></label></div><div id="ig"></div>`)}
+export function icsShow(text){const T=today(),max=plus(mon(T,13),0),g={};for(const e of icsRead(text)){if(e.r){const n=+e.r.slice(1),k=e.r[0],d0=e.d;for(let i=1;e.d<T&&i<4000;i++)e.d=k==='d'?plus(d0,n*i):k==='w'?plus(d0,7*n*i):mon(d0,n*i);if(e.until&&e.until<e.d)continue}else if((e.end||e.d)<T||e.d>max)continue;(g[e.t]??=[]).push(e)}
+ G=Object.entries(g).map(([t,l])=>({t,l:l.sort((a,b)=>a.d<b.d?-1:1),m:TONNE.test(t)})).sort((a,b)=>b.l.length-a.l.length).slice(0,40);
+ $('ig').innerHTML=G.length?`<h3 style="margin:22px 2px 8px">Gefunden</h3>${G.map((x,i)=>`<label class="ck"><input type="checkbox" id="g${i}" checked><span><b>${esc(x.t)}</b><br><span class="soft">${x.l.length>1?`${x.l.length} Termine, der nächste am `:''}${fmt(x.l[0].d)}</span></span></label>`).join('')}
+ ${G.some(x=>x.m)?'<label class="ck" style="margin-top:14px"><input type="checkbox" id="vor" checked><span><b>Tonnen am Vorabend zeigen</b><br><span class="soft">Damit sie morgens schon draußen stehen</span></span></label>':''}
+ ${members().length>1?`<label>Wer denkt dran?<select id="iwho">${opt([['','Noch offen'],...members().map(m=>[m,m]),['beide','Beide zusammen']],G.some(x=>x.m)?owner('muell'):'')}</select></label>`:''}<div class="bar"><button class="btn go">Übernehmen</button></div>`:'<p style="margin-top:18px">In der Datei stehen keine kommenden Termine.</p>'}
+export function icsItems(v){const T=today(),out={},h=s=>{let a=5381;for(const c of s)a=(a*33^c.codePointAt(0))>>>0;return a.toString(36)};
+ G.forEach((x,i)=>{if(!v['g'+i])return;for(const e of x.l){const b=x.m&&v.vor,d=b?plus(e.d,-1):e.d,many=x.l.length>6;if(d<T&&!e.r&&!(e.end>=T))continue;
+  out['k'+h(x.t+(e.uid||''))+h(e.d+(e.z||''))]={title:x.m&&!/raus/i.test(x.t)?`${x.t} rausstellen`:x.t,cat:x.m?'haus':parse(x.t).cat||'termin',date:d<T?T:d,time:x.m?'':e.z||'',step:0,who:v.iwho||'',repeat:e.r||'',amount:0,supply:0,ref:'',note:[b?`Abholung am ${fmt(e.d,dm)}`:'',e.end&&e.end>e.d?`bis ${fmt(e.end,dm)}`:'',e.l||''].filter(Boolean).join('\n'),created:T,...(many?{cal:1}:{})}}});
+ return out}

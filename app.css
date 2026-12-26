@@ -91,3 +91,4 @@ select{-webkit-appearance:none;appearance:none;background:var(--card) url("data:
 header.big #sub{max-width:none}
 /* Suche: Feld oben, damit die Treffer über der Tastatur stehen */
 #sh[data-k=suche]{height:calc(100dvh - env(safe-area-inset-top) - 28px);max-height:none}
+.num{list-style:none;counter-reset:n;margin:14px 0 0;padding:0;display:grid;gap:12px}.num li{counter-increment:n;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}.num li::before{content:counter(n);width:30px;height:30px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-weight:700}

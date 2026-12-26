@@ -15,6 +15,7 @@ const PART=480;
 const lib=n=>new Promise((ok,no)=>{if(self[n==='jsQR'?'jsQR':'qrcode'])return ok();const s=document.createElement('script');s.src=`lib/${n}.js`;s.onload=ok;s.onerror=no;document.head.append(s)});
 export async function frames(o){await lib('qrcode');const u=await pack(o),n=Math.ceil(u.length/PART),a=(Math.random()*256)|0,b=(Math.random()*256)|0;if(n>250)throw new Error('zu groß');
  return Array.from({length:n},(_,i)=>{const p=u.subarray(i*PART,(i+1)*PART);let s=String.fromCharCode(70,75,2,a,b,n,i);for(const x of p)s+=String.fromCharCode(x);const q=self.qrcode(0,'L');q.addData(s,'Byte');q.make();return q})}
+export async function linkCode(t){await lib('qrcode');const q=self.qrcode(0,'M');q.addData(t);q.make();return q}
 export function draw(c,q){const n=q.getModuleCount(),k=Math.max(2,Math.floor(Math.min(1200,c.clientWidth*(devicePixelRatio||1))/(n+8)));c.width=c.height=k*(n+8);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.width);x.fillStyle='#000';for(let r=0;r<n;r++)for(let i=0;i<n;i++)if(q.isDark(r,i))x.fillRect((i+4)*k,(r+4)*k,k,k)}
 export function collector(){let sid='',n=0,got=[];return{add(b){if(!b||b.length<8||b[0]!==70||b[1]!==75||b[2]!==2)return null;const s=b[3]+'-'+b[4];if(s!==sid){sid=s;n=b[5];got=[]}got[b[6]]=Uint8Array.from(b.slice(7));return this.state()},state:()=>({n,got:Array.from({length:n},(_,i)=>!!got[i]),full:n>0&&got.filter(Boolean).length===n}),async data(){const t=got.reduce((a,p)=>a+p.length,0),u=new Uint8Array(t);let i=0;for(const p of got){u.set(p,i);i+=p.length}return JSON.parse(await unpack(u))}}}
 export async function scan(video,onstate){await lib('jsQR');const m=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}}});video.srcObject=m;video.setAttribute('playsinline','');video.muted=true;await video.play();
@@ -45,6 +46,15 @@ export async function findGiro(file){await lib('jsQR');const u=URL.createObjectU
  for(const[l,t,f]of[[0,0,1],[0,.4,.6],[.4,.4,.6],[0,0,.6],[.4,0,.6]]){const w=W*f,h=H*f,k=Math.min(1,1400/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);x.drawImage(i,W*l,H*t,w,h,0,0,c.width,c.height);const q=self.jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'}),g=q&&giro(q.binaryData);if(g)return g;await new Promise(o=>setTimeout(o))}}catch{}finally{URL.revokeObjectURL(u)}return null}
 
 /* ---------- Kalender ---------- */
+// Liest fremde Kalenderdateien, etwa vom Entsorger oder aus der Kita
+export function icsRead(t){const L=t.replace(/\r?\n[ \t]/g,'').split(/\r?\n/),out=[],un=s=>s.replace(/\\n/gi,'\n').replace(/\\([\\;,])/g,'$1').trim(),two=n=>String(n).padStart(2,'0');let e=null,sub=0;
+ for(const l of L){const i=l.indexOf(':');if(i<0)continue;const N=l.slice(0,i).split(';')[0].toUpperCase(),v=l.slice(i+1).trim();
+  if(N==='BEGIN'){if(v==='VEVENT')e={};else if(e)sub++;continue}
+  if(N==='END'){if(v==='VEVENT'){if(e?.d&&e.t)out.push(e);e=null;sub=0}else if(e)sub--;continue}
+  if(!e||sub)continue;
+  if(N==='SUMMARY')e.t=un(v).slice(0,150);else if(N==='UID')e.uid=v;else if(N==='LOCATION')e.l=un(v);else if(N==='RRULE'){const f=v.match(/FREQ=(\w+)/)?.[1],n=+(v.match(/INTERVAL=(\d+)/)?.[1]||1),u=v.match(/UNTIL=(\d{4})(\d\d)(\d\d)/);e.r={DAILY1:'d1',WEEKLY1:'w1',WEEKLY2:'w2',MONTHLY1:'m1',MONTHLY3:'m3',MONTHLY6:'m6',YEARLY1:'m12'}[f+n]||'';if(u)e.until=u.slice(1).join('-')}
+  else if(N==='DTSTART'||N==='DTEND'){const m=v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d*(Z)?)?/);if(!m)continue;let d=m.slice(1,4).join('-'),z=m[4]?`${m[4]}:${m[5]}`:'';if(m[6]){const x=new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]));d=iso(x);z=two(x.getHours())+':'+two(x.getMinutes())}if(N==='DTSTART'){e.d=d;e.z=z}else e.end=z?d:plus(d,-1)}}
+ return out}
 const icsT=s=>String(s||'').replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n');
 export function ics(l){const s=new Date().toISOString().replace(/[-:]|\.\d+/g,'');return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Familienkram//DE','CALSCALE:GREGORIAN',...l.flatMap(i=>{const d=i.date.replace(/-/g,''),r={d1:'DAILY',w1:'WEEKLY',w2:'WEEKLY;INTERVAL=2',m1:'MONTHLY',m3:'MONTHLY;INTERVAL=3',m6:'MONTHLY;INTERVAL=6',m12:'YEARLY'}[i.repeat];let a,z;if(i.time){const e=D(i.date);e.setHours(+i.time.slice(0,2)+1,+i.time.slice(3));a=`DTSTART:${d}T${i.time.replace(':','')}00`;z=`DTEND:${iso(e).replace(/-/g,'')}T${String(e.getHours()).padStart(2,'0')}${i.time.slice(3)}00`}else{a=`DTSTART;VALUE=DATE:${d}`;z=`DTEND;VALUE=DATE:${plus(i.date,1).replace(/-/g,'')}`}
  const al=t=>['BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsT(i.title)}`,`TRIGGER:${t}`,'END:VALARM'];

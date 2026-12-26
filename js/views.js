@@ -60,6 +60,16 @@ export function thinkCards(){const T=today(),o=[];
  for(const f of entries())if(f.k==='f'&&f.days<=28&&f.step<3)o.push({due:f.date,h:`<div class="card"><div class="hd2">${ic('geschenk')}<h3>${esc(f.title)}</h3></div><p>${f.days===0?'Heute':f.days===1?'Morgen':`In ${f.days} Tagen, am ${fmt(f.date,dm)}`}${f.age?', '+f.age:''}. ${['Noch keine Idee? Es gibt Vorschläge.','Die Idee steht, jetzt fehlt das Geschenk.','Nur noch einpacken.'][f.step]}</p><div class="bar">${btn('stepf',f.next,f.id,'dk')}${btn('openf','Ansehen',f.id,'wh')}</div></div>`});
  for(const t of openThoughts())o.push({due:t.best&&t.best>=T?t.best:t.due,h:thinkCard(t)});
  return o.sort((a,b)=>a.due<b.due?-1:1)}
+// Erste Schritte nach dem Einrichten, haken sich selbst ab
+function firsts(){if(!conf().setup||dev().first)return'';const k=kids()[0],o=named()&&other(),L=[
+  ['dump','','Kopf leeren','Alles aufschreiben, was gerade kreist',all('items').length>3],
+  ['hut','','Hüte verteilen','Festlegen, wer ab jetzt woran denkt',Object.keys(S.hut).length>0],
+  o&&['syncopen','',`${esc(o)} dazuholen`,'Die App dort laden und beide Handys abgleichen',!!dev().sync],
+  k&&['gosub','kind:notfall','Notfallkarte ausfüllen','Nummern und Eigenheiten, auch für Oma und Babysitter',Object.values(k.not||{}).some(Boolean)],
+  ['calform','','Klingeln lassen','Termine mit Erinnerung in den Handykalender geben',Object.keys(dev().exp||{}).length>0],
+  ['backup','','Einmal sichern','Eine Datei in iCloud oder an euch selbst',!!dev().bk]].filter(Boolean),n=L.filter(x=>x[4]).length;
+ if(n===L.length)return'';
+ return`<div class="sp"><h2>Erste Schritte</h2><button class="link" data-a="firstoff">Ausblenden</button></div><div class="bal" style="margin:0 0 12px"><i style="width:${Math.max(4,n/L.length*100)}%;background:var(--ok)"></i></div><ul class="rows">${L.filter(x=>!x[4]).map(([a,id,t,s])=>`<li class="row" style="grid-template-columns:minmax(0,1fr) auto"><button class="main" data-a="${a}" data-id="${id}"><b>${t}</b><small>${s}</small></button><span class="soft">${icon('right','chev')}</span></li>`).join('')}</ul>`}
 function heute(){const T=today(),E=entries().filter(e=>e.k==='i'),m=me(),due=E.filter(e=>e.date&&e.date<=T),mine=due.filter(e=>!named()||e.who===m||!e.who||e.who==='beide'),theirs=due.filter(e=>!mine.includes(e));
  mine.sort((a,b)=>(a.date===T&&a.time?0:1)-(b.date===T&&b.time?0:1)||(a.time||'').localeCompare(b.time||'')||(a.date<b.date?-1:1));
  const n=mine.length,hd=holi(T,land());
@@ -73,7 +83,7 @@ function heute(){const T=today(),E=entries().filter(e=>e.k==='i'),m=me(),due=E.f
  if(eve&&kids().length&&!all('momente').some(x=>x.d===T))o+=`<div class="card peach" style="margin-top:12px"><h3>Was war heute schön?</h3><form id="nf" class="two" style="grid-template-columns:1fr auto;margin-top:10px" autocomplete="off"><input id="nice" maxlength="300" aria-label="Was war heute schön?" placeholder="Ein Satz genügt"><button class="btn dk">Merken</button></form></div>`;
  if(theirs.length)o+=`<h2 class="sp" style="justify-content:flex-start">${av(theirs[0].who)} ${esc(new Set(theirs.map(t=>t.who)).size===1?theirs[0].who+' kümmert sich':'Andere kümmern sich')}</h2>`+rows(theirs);
  if(s)o+=`<button class="info" data-a="tab" data-id="einkauf">${icon('cart')}<span>${esc(s)}</span></button>`;
- o+=specials(T);
+ o+=specials(T)+firsts();
  let th='',wkh='';const C=thinkCards();if(C.length)th+=`<div class="sp"><h2>Für euch vorausgedacht</h2>${C.length>2?`<button class="link" data-a="denk">Alle ${C.length}</button>`:''}</div><div class="think">${C.slice(0,8).map(c=>c.h).join('')}</div>`;
  const wk=entries().filter(e=>e.date>T&&e.date<=plus(T,7)&&(e.k==='i'||e.step>=3));
  if(wk.length){wkh+='<h2>Die nächsten Tage</h2>';const g={};wk.forEach(e=>(g[e.date]??=[]).push(e));for(const d in g)wkh+=`<h3 style="margin:14px 2px 8px">${diff(d,T)===1?'Morgen':fmt(d,long)}${holi(d,land())?`, ${holi(d,land())}`:''}</h3>${rows(g[d],true)}`}
@@ -95,13 +105,14 @@ function backup(T){let o='';const bk=dev().bk;if(dirty()&&all('items').length+al
 
 /* ---------- Planen ---------- */
 const chips=(tab,l)=>`<div class="chips" data-keep="${tab}">${l.map(([k,n])=>`<button class="${st.sub[tab]===k?'on':''}" data-a="gosub" data-id="${tab}:${k}">${n}</button>`).join('')}</div>`;
-function planen(){const E=entries(),open=E.filter(e=>e.k==='i').length;head('Planen',`${pl(open,'Sache','Sachen')} offen`,false,'planen');
+const near=e=>!e.cal||e.date<=plus(today(),7);
+function planen(){const E=entries(),open=E.filter(e=>e.k==='i'&&near(e)).length;head('Planen',`${pl(open,'Sache','Sachen')} offen`,false,'planen');
  return chips('planen',[['kal','Kalender'],['jahr','Das kommt'],['auf','Aufgaben'],['pap','Papierkram'],['ges','Geschenke'],['pack','Packlisten']])+({kal:kalender,auf:aufgaben,pap:papier,ges:geschenke,jahr,pack:packen})[st.sub.planen](E)}
 function kalender(E){const T=today(),d0=D(T);d0.setDate(1);d0.setMonth(d0.getMonth()+st.cal);const m=iso(d0),a=monday(m),sel=st.sel||T;let o=`<div class="sp" style="margin-bottom:10px"><h2 style="margin:0">${d0.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</h2><span style="display:flex"><button class="ib" data-a="cal" data-id="-1" aria-label="Voriger Monat">${icon('left')}</button><button class="ib" data-a="cal" data-id="1" aria-label="Nächster Monat">${icon('right')}</button></span></div><div class="week">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')}`;
  for(let i=0;i<42;i++){const d=plus(a,i),out=d.slice(0,7)!==m.slice(0,7);if(i>=35&&i%7===0&&out)break;const x=E.filter(e=>e.date===d);o+=`<button class="day ${out?'out ':''}${holi(d,land())?'hol ':''}${d===T?'now ':''}${d===sel?'sel':''}" data-a="day" data-id="${d}" aria-label="${fmt(d)}${holi(d,land())?', '+holi(d,land()):''}, ${pl(x.length,'Eintrag','Einträge')}">${+d.slice(8)}<span class="dots">${x.slice(0,3).map(e=>`<i style="background:var(--${e.cat})"></i>`).join('')}</span></button>`}
  const l=E.filter(e=>e.date===sel);
- return o+`</div><h2>${fmt(sel,long)}</h2>${holi(sel,land())?`<p>${holi(sel,land())}</p>`:''}${l.length?rows(l,true):'<p class="soft">Nichts eingetragen.</p>'}<div class="bar">${btn('addon','An diesem Tag eintragen',sel,'go')}${btn('calform','In den Handykalender')}</div>`}
-function aufgaben(E){const T=today(),f=i=>(st.cat==='alle'||i.cat===st.cat)&&(!st.who||i.who===st.who||(st.who==='?'&&!i.who))&&(!st.q||(i.title+' '+(i.note||'')).toLowerCase().includes(st.q.toLowerCase())),L=E.filter(e=>e.k==='i'&&f(e));
+ return o+`</div><h2>${fmt(sel,long)}</h2>${holi(sel,land())?`<p>${holi(sel,land())}</p>`:''}${l.length?rows(l,true):'<p class="soft">Nichts eingetragen.</p>'}<div class="bar">${btn('addon','An diesem Tag eintragen',sel,'go')}${btn('calform','In den Handykalender')}${btn('icsform','Müll- oder Kita-Kalender einlesen')}</div>`}
+function aufgaben(E){const T=today(),f=i=>(st.cat==='alle'||i.cat===st.cat)&&(!st.who||i.who===st.who||(st.who==='?'&&!i.who))&&(!st.q||(i.title+' '+(i.note||'')).toLowerCase().includes(st.q.toLowerCase())),L=E.filter(e=>e.k==='i'&&f(e)&&near(e));
  let o=`<input id="q" type="search" placeholder="Suchen" aria-label="Aufgaben durchsuchen" value="${esc(st.q)}"><div class="chips" data-keep="cat">${[['alle','Alle'],...Object.entries(CAT).map(([k,c])=>[k,c.k||c.n])].map(([k,n])=>`<button class="${st.cat===k?'on':''}" data-a="cat" data-id="${k}">${n}</button>`).join('')}</div>`;
  if(named())o+=`<div class="chips" style="padding-top:0" data-keep="who">${[['','Alle'],...members().map(m=>[m,m]),['?','Noch niemand']].map(([k,n])=>`<button class="${st.who===k?'on':''}" data-a="who" data-id="${esc(k)}">${k&&k!=='?'?av(k):''}${esc(n)}</button>`).join('')}</div>`;
  const g=[['Überfällig',L.filter(e=>e.date&&e.date<T)],['Heute',L.filter(e=>e.date===T)],['Diese Woche',L.filter(e=>e.date>T&&e.date<=plus(T,7))],['Später',L.filter(e=>e.date>plus(T,7))],['Ohne Datum',L.filter(e=>!e.date)]];
@@ -129,7 +140,7 @@ function geschenke(){const T=today(),F=all('feste').map(f=>({...f,d:nextOcc(f)})
  const li=f=>{const s=f.cycle===f.d?f.step||0:0,p=(f.ideas||[]).filter(i=>i.fav).map(i=>i.t).join(', '),n=diff(f.d,T);return`<li class="row">${ic('geschenk')}<button class="main" data-a="openf" data-id="${esc(f.id)}"><b>${esc(f.name)}</b><small>${esc(f.occ)}${ageOn(f,f.d)?', '+ageOn(f,f.d):''} · ${n<0?fmt(f.d):n===0?'heute':`${fmt(f.d,dm)}, in ${pl(n,'Tag','Tagen')}`}${p?` · ${esc(p)}`:f.ideas?.length?` · ${pl(f.ideas.length,'Idee','Ideen')}`:''}</small></button>${n<0?'':s<3?`<button class="next" data-a="stepf" data-id="${esc(f.id)}">${GS[s]}</button>`:'<span class="soft">Fertig</span>'}</li>`};
  return`${up.length?`<ul class="rows">${up.map(li).join('')}</ul>`:'<div class="card rose"><h3>Wen beschenkt ihr?</h3><p>Vier Wochen vorher erinnert die App. Ideen sammelst du direkt bei der Person, dann ist im Dezember schon alles da.</p></div>'}<div class="bar">${btn('fest','Person oder Fest hinzufügen','','go')}</div>${old.length?`<h2>Vorbei</h2><ul class="rows">${old.map(li).join('')}</ul>`:''}`}
 function jahr(E){const T=today(),end=plus(mon(T.slice(0,8)+'01',12),-1),g={},ad=(d,t,c,s='',n,a='')=>{(g[n?'0':d.slice(0,7)]??=[]).push({d,t,c,s,n,a})};
- for(const e of E)if(e.date&&e.date>=T&&e.date<=end)ad(e.date,e.title,e.cat,'',false,`open${e.k}|${e.id}`);
+ for(const e of E)if(e.date&&e.date>=T&&e.date<=end&&!e.cal)ad(e.date,e.title,e.cat,'',false,`open${e.k}|${e.id}`);
  const R=refs();for(const k of kids()){for(const p of PLAN(k.birth)){if(R.has(k.id+':'+p.k))continue;const d=p.s<T?((p.tol||p.e)>=T?T:''):p.s;if(d&&d<=end)ad(d,`${p.t.replace(/ \(je.*/,'')} für ${k.name}`,'kind',p.u?`bis ${fmt(p.s<=T?p.tol:p.e,dm)}`:'',p.s<=T,`openp|${k.id}:${p.k}`)}
   for(const[z,a]of SIZE){const d=mon(k.birth,a);if(d>T&&d<=end)ad(d,`${k.name} braucht etwa Größe ${z}`,'kleid')}
   for(const e of k.ez||[]){if(e.start>T&&e.start<=end)ad(e.start,`Elternzeit ${e.who||''} beginnt`,'amt');if(e.end&&e.end>T&&e.end<=end)ad(e.end,`Elternzeit ${e.who||''} endet`,'amt')}}
