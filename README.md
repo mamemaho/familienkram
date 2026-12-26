@@ -2,7 +2,7 @@
 
 Eine App für Eltern in Elternzeit und im Job, die mitdenkt: Termine, Einkauf, Kind, Papierkram und faire Aufteilung. Sie läuft offline vom Startbildschirm.
 
-Alle Einträge liegen nur auf dem jeweiligen Gerät (IndexedDB). Es gibt weder Konto noch Server, die App lädt nichts von fremden Adressen. Zwei Handys gleichen sich per QR-Code oder Datei ab.
+Alle Einträge liegen nur auf dem jeweiligen Gerät (IndexedDB). Es gibt weder Konto noch Server. Einzige Verbindung nach außen: Wer einen Rezept-Link einfügt, lässt ihn vom Dienst [Jina Reader](https://jina.ai/reader) öffnen. Er bekommt nur die Adresse des Rezepts. Zwei Handys gleichen sich per QR-Code oder Datei ab.
 
 ## Installieren
 
@@ -23,6 +23,7 @@ Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschir
 | `js/toolbox.js` | Toolbox: Wäsche-Guide zum Antippen, gemerkte Etiketten |
 | `js/waesche.js` | Pflegezeichen, ihre Bedeutung, Auswertung und Bilder |
 | `js/krank.js` | Fieber und Medikamente: Einträge, Abstände, Kurve, Hinweise für die Praxis |
+| `js/link.js` | Rezept aus einem Link holen und auswerten |
 | `js/beikost.js` | Beikost-Logbuch und Gefrierfach, mit dem Essensplan verbunden |
 | `js/flecken.js` | Flecken-Hilfe, richtet sich nach gemerkten Etiketten |
 | `js/zeit.js` | „Ich habe 10 Minuten“ und Zeit für mich |

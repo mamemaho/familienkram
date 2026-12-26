@@ -1,3 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Linktest</title><pre id="o" style="white-space:pre-wrap">lädt</pre><script>
-const q=new URLSearchParams(location.search),u=q.get('u'),f=q.get('f');(async()=>{const o=document.getElementById('o');try{const h={};if(f)h['X-Return-Format']=f;if(q.get('dnt'))h.DNT='1';const t0=Date.now(),r=await fetch('https://r.jina.ai/'+u,{headers:h,credentials:'omit',referrerPolicy:'no-referrer'}),t=await r.text(),m=[...t.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map(x=>x[1]).filter(x=>/Recipe/.test(x));
-o.textContent='STATUS '+r.status+' ms '+(Date.now()-t0)+' len '+t.length+' LD '+m.length+'\n'+(m[0]?m[0].slice(0,3500):t.slice(+q.get('a')||0,(+q.get('a')||0)+6000))}catch(e){o.textContent='FEHLER '+e}})()</script>
