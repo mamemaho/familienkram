@@ -9,28 +9,32 @@ export const opt=(o,v)=>o.map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selec
 const X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 export const hd=t=>`<div class="hd"><h2>${t}</h2><button type="button" class="btn" data-a="close">Schließen</button></div>`;
 const save=(x='')=>`<div class="bar"><button class="btn go">Speichern</button>${x}</div>`;
-export function show(kind,id,html,v){sheet={kind,id};touched={};$('fm').innerHTML=html;if(v)for(const k in v){const e=$(k);if(e&&e.type!=='file')e.type==='checkbox'?e.checked=v[k]:e.value=v[k]}if(!$('sh').open)$('sh').showModal();$('sh').scrollTop=0;$('sh').append($('toast'));sync();pics($('fm'))}
+export function show(kind,id,html,v){sheet={kind,id};$('sh').dataset.k=kind;touched={};$('fm').innerHTML=html;if(v)for(const k in v){const e=$(k);if(e&&e.type!=='file')e.type==='checkbox'?e.checked=v[k]:e.value=v[k]}if(!$('sh').open)$('sh').showModal();$('sh').scrollTop=0;$('sh').append($('toast'));sync();pics($('fm'))}
 export const close=()=>{sheet=null;if(!$('fs').open)document.body.append($('toast'));else $('fs').append($('toast'));if($('sh').open)$('sh').close()};
 export const fv=()=>Object.fromEntries([...$('fm').elements].filter(e=>e.id&&e.type!=='file').map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
 const whoOpt=v=>opt([['','Noch offen'],...members().map(m=>[m,m]),...(members().length>1?[['beide','Beide zusammen']]:[])],v);
 
 export function itemForm(id,pre={}){const o=S.items[id]||{},i={cat:st.tab==='planen'&&st.sub.planen==='auf'&&st.cat!=='alle'?st.cat:st.tab==='kind'?'kind':'termin',date:'',step:0,...o,...pre};if(!id&&i.who==null)i.who=owner(CAT[i.cat].h);
- show('item',id||'',`${hd(id?'Eintrag':'Neu')}<label>Was steht an?<input id="title" required maxlength="160" value="${esc(i.title)}" placeholder="Dienstag 14 Uhr Kinderarzt" enterkeyhint="done"></label>${id||i.title?'':'<p class="soft">Datum, Uhrzeit und Betrag erkennt die App im Text.</p>'}
- <div class="two"><label>Datum<input id="date" type="date" value="${esc(i.date)}"></label><label>Uhrzeit<input id="time" type="time" value="${esc(i.time)}"></label></div>
+ const neu=!id&&i.cat==='geld',fotos=`<div id="l_pics"><label class="btn" style="margin-top:14px">Foto hinzufügen<input type="file" accept="image/*" multiple data-pics></label><p class="soft" id="l_gc">Steht ein GiroCode auf der Rechnung, trägt die App Empfänger und Betrag selbst ein.</p><div class="pics" id="pics"></div></div>`;
+ show('item',id||'',`${hd(id?'Eintrag':'Neu')}<label>Was steht an?<input id="title" required maxlength="160" value="${esc(i.title)}" placeholder="Dienstag 14 Uhr Kinderarzt" enterkeyhint="done"></label>${id||i.title?'':'<p class="soft">Die App versteht „morgen halb drei“, „jeden Montag“ und „84,50 € bis 12.1.“</p>'}
+ ${neu?fotos:''} <div class="two"><label>Datum<input id="date" type="date" value="${esc(i.date)}"></label><label>Uhrzeit<input id="time" type="time" value="${esc(i.time)}"></label></div>
  <div class="two"><label>Bereich<select id="cat">${opt(Object.entries(CAT).map(([k,c])=>[k,c.n]),i.cat)}</select></label><label>Wer denkt dran?<select id="who">${whoOpt(i.who||'')}</select></label></div>
  <label id="l_step">Nächster Schritt<select id="step"></select></label>
  <label id="l_amount">Betrag in Euro<input id="amount" inputmode="decimal" value="${i.amount?String(i.amount).replace('.',','):''}"></label>
+ <div id="l_giro"></div>
  <label id="l_payer">Wer erstattet?<select id="payer">${opt(Object.entries(PAYER),i.payer||'')}</select></label>
- <div id="l_pics"><label class="btn" style="margin-top:14px">Foto hinzufügen<input type="file" accept="image/*" multiple data-pics></label><div class="pics" id="pics"></div></div>
+ ${neu?'':fotos}
  <label id="l_supply">Packung reicht für wie viele Tage?<input id="supply" type="number" min="1" max="400" inputmode="numeric" value="${esc(i.supply||'')}" placeholder="90, dann meldet sie sich 10 Tage vorher"></label>
  <label>Wiederholen<select id="repeat">${opt(Object.entries(REP),i.repeat||'')}</select></label>
  <label>Notiz<textarea id="note" maxlength="1500" placeholder="Adresse, Fragen, Aktenzeichen">${esc(i.note)}</textarea></label><input type="hidden" id="ref" value="${esc(i.ref)}">
- ${save(`${id&&i.date?X('ics','In den Kalender',id):''}${id&&!i.done&&CAT[i.cat].s.length?X('doneall','Ganz erledigt',id):''}${id?X('del','Löschen',id):''}`)}`);sheet.step=i.step||0;sheet.pics=[...(i.pics||[])];sync();drawPics();if(!id&&!i.title)$('title').focus()}
+ ${save(`${id&&i.date?X('ics','In den Kalender',id):''}${id&&!i.done&&CAT[i.cat].s.length?X('doneall','Ganz erledigt',id):''}${id?X('del','Löschen',id):''}`)}`);sheet.step=i.step||0;sheet.pics=[...(i.pics||[])];sheet.giro=i.giro;sync();drawPics();drawGiro();if(!id&&!i.title)$('title').focus()}
+export function drawGiro(){const g=sheet?.giro,b=$('l_giro');if(b)b.innerHTML=g?.iban?`<div class="card tint" style="margin-top:14px"><h3>An ${esc(g.name||'Empfänger')}</h3>${g.ref?`<p>${esc(g.ref)}</p>`:''}<div class="bar">${X('girocopy','IBAN kopieren','iban','wh')}${g.ref?X('girocopy','Zweck kopieren','ref','wh'):''}</div></div>`:''}
+export function useGiro(g){const t=$('title');if(!t.value.trim()||/^(arzt)?rechnung$/i.test(t.value.trim()))t.value=`Rechnung ${g.name}`.trim();if(g.amount)$('amount').value=g.amount.toFixed(2).replace('.',',');const d=!$('date').value;if(d)$('date').value=plus(today(),14);sheet.giro={name:g.name,iban:g.iban,ref:g.ref};drawGiro();return d}
 export async function drawPics(){const b=$('pics');if(!b)return;b.innerHTML=sheet.pics.map(p=>`<button type="button" data-a="picopen" data-id="${p}"><img data-pic="${p}" alt="Foto"></button>`).join('');pics(b)}
 export function sync(){if(sheet?.kind==='cal'){const c=$('calq');if(c)c.textContent=sheet.count?.()||''}
  if(sheet?.kind==='fest'){$('l_date').hidden=AUTO.includes($('occ').value);$('l_ny').hidden=$('occ').value!=='Geburtstag'}
- if(sheet?.kind!=='item')return;const c=$('cat').value,s=CAT[c].s;$('l_step').hidden=!s.length;const v=$('step').value||sheet.step||0;$('step').innerHTML=opt(s.map((x,i)=>[String(i),x]),String(Math.min(v,Math.max(0,s.length-1))));$('l_amount').hidden=c!=='geld'&&c!=='kleid';$('l_payer').hidden=c!=='geld';$('l_pics').hidden=c!=='geld'&&c!=='medi'&&c!=='amt';$('l_supply').hidden=c!=='medi'}
-export function live(e){if(sheet?.kind==='item'){if(e.target.id!=='title')touched[e.target.id]=1;else if(!sheet.id){const p=parse(e.target.value);for(const k of['date','time','cat'])if(p[k]&&!touched[k])$(k).value=p[k];if(p.amount&&!touched.amount)$('amount').value=String(p.amount).replace('.',',')}
+ if(sheet?.kind!=='item')return;const c=$('cat').value,s=CAT[c].s;$('l_step').hidden=!s.length;const v=$('step').value||sheet.step||0;$('step').innerHTML=opt(s.map((x,i)=>[String(i),x]),String(Math.min(v,Math.max(0,s.length-1))));$('l_amount').hidden=c!=='geld'&&c!=='kleid';$('l_payer').hidden=$('l_giro').hidden=$('l_gc').hidden=c!=='geld';$('l_pics').hidden=c!=='geld'&&c!=='medi'&&c!=='amt';$('l_supply').hidden=c!=='medi'}
+export function live(e){if(sheet?.kind==='item'){if(e.target.id!=='title')touched[e.target.id]=1;else if(!sheet.id){const p=parse(e.target.value);for(const k of['date','time','cat','repeat'])if(p[k]&&!touched[k])$(k).value=p[k];if(p.amount&&!touched.amount)$('amount').value=String(p.amount).replace('.',',')}
   if(!sheet.id&&!touched.who){const w=owner(CAT[$('cat').value].h);if(w)$('who').value=w}}sync()}
 
 export function festForm(id,v){const f={occ:'Geburtstag',...S.feste[id]};

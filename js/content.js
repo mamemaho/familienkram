@@ -1,5 +1,5 @@
 // Inhalte: Bereiche, Vorsorge, Vorausdenken, Zuständigkeiten, Gerichte, Geschenkideen
-import {plus,mon,iso,easter,lastSun,fmt,isD,diff,today,months,dm} from './util.js';
+import {D,plus,mon,iso,easter,lastSun,fmt,isD,diff,today,months,dm} from './util.js';
 
 export const CAT={ // n: Name, s: Schritte bis erledigt, p: Vorlagen, h: zugehöriger Hut
  termin:{n:'Termine',i:'M5 6h14v14H5zM5 10h14M9 3v5M15 3v5',s:[],p:['Zahnarzt','Friseur','Elternabend','Krabbelgruppe','TÜV']},
@@ -153,16 +153,45 @@ export const shopParse=t=>t.split(/\n|;|,(?!\d)/).map(x=>x.replace(/^[\s\-•*�
 /* ---------- Freitext verstehen ---------- */
 const WD=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'],MO=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
 const KW=[['kind',/kinderarzt|impf|\bu\d+a?\b|\bz\d\b|kinderärzt/i],['medi',/rezept|apotheke|medikament|tablett|salbe|fiebersaft|abholen.*tropfen/i],['geld',/rechnung|einreichen|beihilfe|erstatt|überweis|€|euro|steuer|abrechn/i],['kleid',/body|strampler|hose|jacke|schuh|größe|schlafsack|mütze|kleidung|socken/i],['amt',/elterngeld|elternzeit|kindergeld|kita|antrag|\bamt\b|reisepass|ausweis|teilzeit/i],['wir',/abend zu zweit|freier abend|date|sport|sauna|freunde treffen/i],['haus',/kaufen|einkauf|windel|drogerie|paket|müll|putzen|besorgen|wäsche/i],['termin',/uhr|termin|treffen|zahnarzt|friseur|arzt/i]];
-export function parse(t){const T=today(),r={};let s=' '+t+' ',m;const cut=x=>s=s.replace(x,' ');
- if(m=s.match(/\s(?:um\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*uhr(?=\s|[,.])|\s(?:um\s+)?(\d{1,2}):(\d{2})(?=\s|[,.])/i)){const h=+(m[1]??m[3]),n=+(m[2]??m[4]??0);if(h<24&&n<60){r.time=String(h).padStart(2,'0')+':'+String(n).padStart(2,'0');cut(m[0])}}
- if(m=s.match(/\s(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro)/i)){r.amount=+m[1].replace(',','.');cut(m[0])}
- const fut=(mo,d,y)=>{let x=iso(new Date(y||+T.slice(0,4),mo-1,d));if(!y&&x<T)x=iso(new Date(+T.slice(0,4)+1,mo-1,d));return x},dow=new Date(+T.slice(0,4),+T.slice(5,7)-1,+T.slice(8)).getDay();
- if(m=s.match(/\s(?:am\s+|bis\s+)?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?(?=\s|,)/i)){if(+m[2]<13&&+m[1]<32){r.date=fut(+m[2],+m[1],m[3]?+(m[3].length===2?'20'+m[3]:m[3]):0);cut(m[0])}}
- else if(m=s.match(new RegExp(`\\s(?:am\\s+|bis\\s+)?(\\d{1,2})\\.\\s*(${MO.join('|')})(?:\\s+(\\d{4}))?`,'i'))){r.date=fut(MO.indexOf(m[2].toLowerCase())+1,+m[1],+m[3]||0);cut(m[0])}
- else if(m=s.match(/\sin\s+(\d+|einer|einem|zwei|drei|vier)\s+(tag|woche|monat)(?:en|e|n)?(?=\s|,)/i)){const n=+m[1]||{einer:1,einem:1,zwei:2,drei:3,vier:4}[m[1].toLowerCase()],u=m[2].toLowerCase();r.date=u==='tag'?plus(T,n):u==='woche'?plus(T,7*n):mon(T,n);cut(m[0])}
- else if(m=s.match(/\s(übermorgen|morgen|heute)(?=\s|,)/i)){r.date=plus(T,{heute:0,morgen:1,'übermorgen':2}[m[1].toLowerCase()]);cut(m[0])}
- else if(m=s.match(new RegExp(`\\s(?:am\\s+|bis\\s+|nächsten\\s+|kommenden\\s+)*(${WD.join('|')})(?=\\s|,)`,'i'))){r.date=plus(T,(WD.indexOf(m[1].toLowerCase())-dow+6)%7+1);cut(m[0])}
- r.cat=KW.find(k=>k[1].test(t))?.[0];r.title=s.replace(/\s+/g,' ').replace(/^[\s,.-]+|[\s,-]+$/g,'');return r}
+const ZW={ein:1,eins:1,einer:1,einem:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12}, zw=x=>+x||ZW[String(x).toLowerCase()]||0, ZN=`\\d{1,2}|${Object.keys(ZW).join('|')}`;
+const PART='früh|morgens?|vormittags?|mittags?|nachmittags?|abends?|nachts?', WDS=WD.join('|'), END='(?=[\\s,.!]|$)', rx=(x,f='i')=>new RegExp(x,f);
+// Liest Datum, Uhrzeit, Betrag und Wiederholung aus einem Satz und lässt den Rest als Titel stehen
+export function parse(t){const T=today(),r={};let s=' '+t.trim()+' ',m,part='',pm=0;const cut=x=>s=s.replace(x,' '),two=n=>String(n).padStart(2,'0'),dow=(D(T).getDay()),next=(w,k=0)=>plus(T,(WD.indexOf(w.toLowerCase())-dow+6)%7+1+7*k);
+ // Wiederholung
+ if(m=s.match(rx(`\\sjeden\\s+(${WDS})s?${END}|\\s(${WDS})s${END}`))){const w=(m[1]||m[2]).toLowerCase();r.repeat='w1';r.date=WD.indexOf(w)===dow?T:next(w);cut(m[0])}
+ else if(m=s.match(rx(`\\s(?:jede[nrs]?|alle)\\s+(?:(\\d+|zwei|drei|vier|sechs)\\s+)?(tage?|wochen?|monate?|quartal|halbe[ns]?\\s+jahr|jahre?)${END}|\\s(täglich|wöchentlich|monatlich|vierteljährlich|halbjährlich|jährlich)${END}`))){const n=zw(m[1])||1,u=(m[2]||m[3]).toLowerCase(),k=/^(tag|täg)/.test(u)?n===14?'w2':n===7?'w1':n===1?'d1':'':/^w/.test(u)?({1:'w1',2:'w2',4:'m1'})[n]||'':/^m/.test(u)?({1:'m1',3:'m3',6:'m6',12:'m12'})[n]||'':/^(quart|viertel)/.test(u)?'m3':/^halb/.test(u)?'m6':n===1?'m12':'';if(k){r.repeat=k;cut(m[0])}}
+ // Betrag
+ if(m=s.match(/\s(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|euro|eur(?=\s|,))/i)){r.amount=+(/\.\d{3}/.test(m[1])?m[1].replace(/\./g,''):m[1]).replace(',','.');cut(m[0])}
+ // Tag
+ const fut=(mo,d,y)=>{let x=iso(new Date(y||+T.slice(0,4),mo-1,d));if(!y&&x<T)x=iso(new Date(+T.slice(0,4)+1,mo-1,d));return x},PRE='(?:spätestens\\s+)?(?:am\\s+|bis\\s+(?:zum\\s+)?|ab\\s+|vom\\s+)?',day=(d,p)=>{r.date??=d;if(p)part=p.toLowerCase();cut(m[0])};
+ if(m=s.match(rx(`\\s${PRE}(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4}|\\d{2})?(?=[\\s,]|$)`))){if(+m[2]<13&&+m[2]>0&&+m[1]<32&&+m[1]>0)day(fut(+m[2],+m[1],m[3]?+(m[3].length===2?'20'+m[3]:m[3]):0))}
+ else if(m=s.match(rx(`\\s${PRE}(\\d{1,2})\\.?\\s*(${MO.join('|')})(?:\\s+(\\d{4}))?${END}`)))day(fut(MO.indexOf(m[2].toLowerCase())+1,+m[1],+m[3]||0));
+ else if(m=s.match(rx(`\\s${PRE}(anfang|mitte|ende|im)\\s+(${MO.join('|')})${END}`))){const k=MO.indexOf(m[2].toLowerCase())+1,w=m[1].toLowerCase(),e=w==='ende'||(w==='im'&&k===+T.slice(5,7));day(e?plus(mon(fut(k,28).slice(0,8)+'01',1),-1):fut(k,w==='mitte'?15:1))}
+ else if(m=s.match(rx(`\\s(?:in\\s+einem\\s+halben\\s+jahr)${END}`)))day(mon(T,6));
+ else if(m=s.match(rx(`\\s${PRE}(?:nächste[nr]?\\s+|kommende[nr]?\\s+|diese[nr]?\\s+)?(${WDS})(?:\\s?(${PART}))?\\s+in\\s+(${ZN})\\s+wochen?${END}`)))day(next(m[1],zw(m[3])),m[2]);
+ else if(m=s.match(rx(`\\sin\\s+(${ZN})\\s+(tag|woche|monat|jahr)(?:en|e|n)?${END}`))){const n=zw(m[1]),u=m[2].toLowerCase();day(u==='tag'?plus(T,n):u==='woche'?plus(T,7*n):mon(T,u==='jahr'?12*n:n))}
+ else if(m=s.match(rx(`\\s(?:bis\\s+)?(übermorgen|morgen|heute)(?:\\s?(${PART}))?${END}`)))day(plus(T,{heute:0,morgen:1,'übermorgen':2}[m[1].toLowerCase()]),m[2]);
+ else if(m=s.match(rx(`\\s${PRE}(?:nächste[nr]?\\s+|kommende[nr]?\\s+|diese[nr]?\\s+)?(${WDS})(?:\\s?(${PART}))?${END}`)))day(next(m[1]),m[2]);
+ else if(m=s.match(rx(`\\s(?:am\\s+|dieses\\s+|bis\\s+zum\\s+)(nächste[ns]?\\s+)?wochenende${END}`)))day(dow===6||dow===0?m[1]?next('samstag'):T:next('samstag'));
+ else if(m=s.match(rx(`\\s(?:nächste|kommende)\\s+woche${END}`)))day(next('montag'));
+ else if(m=s.match(rx(`\\s(?:nächsten|kommenden)\\s+monat${END}`)))day(mon(T,1).slice(0,8)+'01');
+ else if(m=s.match(/\s(Mo|Di|Mi|Do|Fr|Sa|So)\.?,?\s+(?=(?:um\s+)?\d)/))day(next(WD.find(w=>w.startsWith(m[1].toLowerCase()))));
+ // Uhrzeit
+ if(!part&&(m=s.match(rx(`\\s(${PART})\\s+(?=(?:um\\s+)?(?:\\d|halb|viertel|${ZN}\\s+uhr))`)))){part=m[1].toLowerCase();cut(m[0])}
+ const set=(h,n,loose)=>{if(h>23||n>59)return;if(h<12&&(/^(nachmittag|abend)/.test(part)||(/^mittag/.test(part)&&h<4)||(loose&&h<7&&!/^(früh|morgen|vormittag|nacht)/.test(part))))h+=12;r.time=two(h)+':'+two(n);pm=1;cut(m[0])};
+ if(m=s.match(rx(`\\s(?:von\\s+|um\\s+|ab\\s+)?(\\d{1,2})(?:[:.](\\d{2}))?(?:\\s*uhr)?\\s*(?:-|–|bis)\\s*\\d{1,2}(?:[:.]\\d{2})?\\s*uhr${END}`)))set(+m[1],+(m[2]||0));
+ else if(m=s.match(rx(`\\s(?:um\\s+|ab\\s+)?(\\d{1,2})(?:[:.](\\d{2}))?\\s*uhr(?:\\s+(\\d{2}))?${END}`)))set(+m[1],+(m[2]||m[3]||0));
+ else if(m=s.match(rx(`\\s(?:um\\s+|ab\\s+)?(\\d{1,2}):(\\d{2})${END}`)))set(+m[1],+m[2]);
+ else if(m=s.match(rx(`\\s(?:um\\s+)?halb\\s+(${ZN})(?:\\s+uhr)?${END}`)))set((zw(m[1])+11)%12||12,30,1);
+ else if(m=s.match(rx(`\\s(?:um\\s+)?(?:(\\d{1,2})\\s+(?:minuten\\s+)?|(viertel)\\s+)(nach|vor)\\s+(${ZN})(?:\\s+uhr)?${END}`))){const q=m[2]?15:+m[1],h=zw(m[4]);m[3].toLowerCase()==='nach'?set(h,q,1):set((h+11)%12||12,60-q,1)}
+ else if(m=s.match(rx(`\\sum\\s+(${ZN})(?:\\s+uhr)?${END}`)))set(zw(m[1]),0,1);
+ else if(m=s.match(rx(`\\s(${Object.keys(ZW).join('|')})\\s+uhr${END}`)))set(zw(m[1]),0,1);
+ if(!r.time&&(m=s.match(rx(`\\s(?:am\\s+)?(${PART})\\s*$`)))&&r.date){part=m[1].toLowerCase();cut(m[0])}
+ r.cat=KW.find(k=>k[1].test(t))?.[0];
+ r.title=s.replace(/\s+/g,' ').replace(/^[\s,.:-]+|[\s,:-]+$/g,'').replace(/^(?:am|um|bis|ab|in|den)\s+(?=\S)|\s+(?:am|um|bis|ab|den)$/gi,'').trim();
+ if(r.title&&/^[a-zäöü]/.test(r.title)&&!/^(?:iPhone|iPad)/.test(r.title))r.title=r.title[0].toUpperCase()+r.title.slice(1);
+ if(part&&!pm&&r.title)r.title+=', '+({morgen:'morgens','früh':'früh',vormittag:'vormittags',mittag:'mittags',nachmittag:'nachmittags',abend:'abends',nacht:'nachts'}[part.replace(/s$/,'')]||part);
+ return r}
 
 export const FIRST=['Erstes Lächeln','Dreht sich','Erster Brei','Sitzt allein','Erster Zahn','Krabbelt','Zieht sich hoch','Erstes Wort','Erste Schritte','Durchgeschlafen','Erste Nacht woanders','Erster Schnee'];
 export const DOCS=['Geburtsurkunden','Gelbes Heft und Impfpass','Mutterpass','Versicherungsunterlagen','Reisepässe und Ausweise','Steuer-IDs','Mietvertrag oder Kaufvertrag','Vollmachten und Testament'];
