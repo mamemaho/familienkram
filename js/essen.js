@@ -48,7 +48,7 @@ const seg=()=>`<div class="seg eseg" role="group" aria-label="Für wen">${['e','
 const kopf=(t,zur,rechts='')=>`<div class="hd ez">${zur?`<button type="button" class="btn wbk" data-a="${zur[0]}">${icon('left','chev')}${zur[1]}</button>`:`<h2>${t}</h2>`}<div style="display:flex;gap:4px">${rechts}<button type="button" class="ib" data-a="fsclose" aria-label="Schließen">${icon('x')}</button></div></div>${zur&&t?`<h2 class="eh">${t}</h2>`:''}`;
 
 /* ---------- Der gedeckte Tisch ---------- */
-function jetzt(w){const h=now().getHours(),T=today(),R=w==='e'?(h<10?['f','m','a']:h<14?['m','a','f']:['a','m','f']):h<10?['bf','bm','bn','ba']:h<14?['bm','bn','ba','bf']:h<17?['bn','ba','bm','bf']:['ba','bn','bm','bf'];return R.map(s=>eintrag(key(T,s))).find(Boolean)}
+export function jetzt(w){const h=now().getHours(),T=today(),R=w==='e'?(h<10?['f','m','a']:h<14?['m','a','f']:['a','m','f']):h<10?['bf','bm','bn','ba']:h<14?['bm','bn','ba','bf']:h<17?['bn','ba','bm','bf']:['ba','bn','bm','bf'];return R.map(s=>eintrag(key(T,s))).find(Boolean)}
 function tisch(){return`<div class="tisch">${['e','b'].map(w=>{const e=jetzt(w);return`<button type="button" class="tp" data-a="${e?'eopen':'epick'}" data-id="${e?e.key:today()+'|'+w}">${e?.r?.pic?`<span class="tpf">${foto(e.r)}</span>`:gedeck(e?e.k:'leer',e?e.o:{},w)}<span class="tz"><small>${e?HEUTE[ks(e.key)]:'Heute'}</small><b>${e?esc(e.n):'Noch offen'}</b></span></button>`}).join('')}</div>`}
 
 /* ---------- Woche ---------- */

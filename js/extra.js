@@ -2,7 +2,7 @@
 import {$,esc,D,iso,today,now,plus,mon,fmt,dm,icon} from './util.js';
 import {CAT,parse} from './content.js';
 import {S,all,dev} from './store.js';
-import {entries,NOT,kids,me,other,named,members,owner,av,WERK,werkDa} from './views.js';
+import {entries,NOT,kids,me,other,named,members,owner,av,WERK,werkDa,weg} from './views.js';
 import {icsRead} from './sync.js';
 import {TAGN,hm,tags,daySum,strip,was} from './tag.js';
 import {nachFelder,nachSync} from './buch.js';
@@ -30,7 +30,7 @@ export function results(q){const W=flat(q).split(/\s+/).filter(Boolean),T=today(
  add('Rezepte',suchtreffer(hit).map(r=>line('erezept|'+r.id,r.n,[r.w==='b'?'fürs Baby':'',r.t?r.t+' Min.':''])));
  add('Im Gefrierfach',frost().filter(o=>hit(o.n,'Gefrierfach')).map(o=>line('gefrierfach|',o.n,[`${o.da} Portionen`])));
  add('Medikamente',kids().flatMap(k=>mittel(k.id).filter(m=>hit(m.n,m.last.m,'Medikament',k.name)).map(m=>line('gosub|kind:krank',m.n,[`zuletzt ${wann(m.last.t)} Uhr`,abText(m)]))));
- add('Toolbox',[...WERK.filter(g=>!g[2]||kids().length).flatMap(g=>g[1]).filter(t=>werkDa(t[0])&&hit(t[3],'Toolbox',t[6])).map(t=>line(`${t[1]}|${t[5]}`,t[3],[t[4]])),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
+ add('Toolbox',[...WERK.filter(g=>!g[2]||kids().length).flatMap(g=>g[1]).filter(t=>werkDa(t[0])&&hit(t[3],'Toolbox',t[6])).map(t=>line(`${t[1]}|${t[5]}`,t[3],[t[4],weg(t[0])&&'ausgeschaltet'])),...schraenke().filter(e=>hit(e.n,'Etikett')).map(e=>line('waesche|'+e.id,e.n,[plan(e.s,e).kurz]))]);
  add('Wäsche und Haushalt',all('routine').filter(o=>hit(o.n,o.note)).map(o=>line('hform|'+o.id,o.n,[o.last?`zuletzt ${fmt(o.last,dm)}`:'noch nie abgehakt'])));
  add('Kisten und Geliehenes',all('kiste').filter(x=>hit(x.n,x.o,`Größe ${x.z}`)).map(x=>line('kiste|'+x.id,x.n||`Größe ${x.z}`,[x.o])));
  add('Verträge und feste Posten',all('posten').filter(x=>hit(x.n,x.nr)).map(x=>line('posten|'+x.id,x.n,[x.v?'Vertrag':'']))); add('Zuhause und Auto',all('sache').filter(x=>hit(x.n,x.nr,x.h,x.note,'Beleg')).map(x=>line('sache|'+x.id,x.n,[x.h,x.nr])));add('Nummern',all('kontakt').filter(x=>hit(x.n,x.t,x.note)).map(x=>line('kontakt|'+x.id,x.n,[x.t,x.tel])));

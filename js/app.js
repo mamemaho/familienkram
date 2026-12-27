@@ -24,6 +24,7 @@ import * as Sk from './schrank.js';
 import * as Bu from './buch.js';
 import * as Ge from './geld.js';
 import * as Zu from './zuhause.js';
+import * as Au from './auswahl.js';
 import {fsClose} from './flows.js';
 import {lock as lockUp,unlock,findGiro,give,bundle,take,noteText,noteTake,shrink,ics,url64,base,ios,alone} from './sync.js';
 import {phase} from './scene.js';
@@ -40,7 +41,7 @@ function render(){raf=0;Kr.umzug();const a=document.activeElement,id=a?.id&&$('v
  pics($('view'));try{const n=V.entries().filter(e=>e.k==='i'&&e.date&&e.date<=today()&&(!named()||!e.who||e.who===me()||e.who==='beide')).length;if(navigator.setAppBadge&&globalThis.Notification?.permission==='granted')n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch{}}
 const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{render();if(N.an()&&$('fs').open)N.zeichne();if(Fl.F?.n==='denk')Fl.denk();seiteNeu()})};
 // Offene Vollbildseiten zeichnen sich nach jeder Änderung neu
-function seiteNeu(){if(!$('fs').open)return;const p=document.querySelector('#fsb [data-plan]')?.dataset.plan;if(!p)return;if(/^(startklar|job)$/.test(p))return Sr.neu();if(document.activeElement?.dataset?.nz)return;({haushalt:Hh.haushalt,naechte:Nn.naechte,helfer:Nn.helfer,tagebuch:Bu.tagebuch,geld:Ge.geld,zuhause:Zu.zuhause})[p]?.()}
+function seiteNeu(){if(!$('fs').open)return;const p=document.querySelector('#fsb [data-plan]')?.dataset.plan;if(!p)return;if(/^(startklar|job)$/.test(p))return Sr.neu();if(document.activeElement?.dataset?.nz)return;({haushalt:Hh.haushalt,naechte:Nn.naechte,helfer:Nn.helfer,tagebuch:Bu.tagebuch,geld:Ge.geld,zuhause:Zu.zuhause,auswahl:Au.seite})[p]?.()}
 const go=(f)=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const v=document.startViewTransition(()=>{f();render()});for(const p of[v.ready,v.finished])p?.catch(()=>{})}else{f();render()}};
 
 /* ---------- Erledigen ---------- */
@@ -91,7 +92,7 @@ const epOk=(k,r,weg)=>{const b=Es.mitAngebot(k,r);if(!b)return toast('Steht im P
 
 /* ---------- Aktionen ---------- */
 const A={
- tab:i=>{go(()=>{st.tab=i;st.more=false});try{localStorage.fk_tab=i}catch{}scrollTo(0,0)},gosub:i=>{if(i==='einkauf:essen')return A.essen();const[t,k]=i.split(':');if($('sh').open)close();if($('fs').open)fsClose();go(()=>{st.tab=t;st.sub[t]=k;st.more=false});if(k==='frei')setTimeout(()=>$('frei')?.scrollIntoView({block:'start'}),120);else if(t==='kind'&&k==='krank')scrollTo(0,0)},close,fsclose:()=>{if(Fl.F?.n==='talk'&&Fl.F.i>=5)Fl.talkSave();if(Fl.F?.n==='setup'&&Fl.F.i>0)setConf({setup:1});fsClose();draw()},
+ tab:i=>{go(()=>{st.tab=i;V.passend(i);st.more=false});scrollTo(0,0)},gosub:i=>{if(i==='einkauf:essen')return A.essen();const[t,k]=i.split(':');if($('sh').open)close();if($('fs').open)fsClose();go(()=>{st.tab=t;st.sub[t]=k;st.more=false});if(k==='frei')setTimeout(()=>$('frei')?.scrollIntoView({block:'start'}),120);else scrollTo(0,0)},close,fsclose:()=>{if(Fl.F?.n==='talk'&&Fl.F.i>=5)Fl.talkSave();if(Fl.F?.n==='setup'&&Fl.F.i>0)setConf({setup:1});fsClose();draw()},
  more:()=>{st.more=!st.more;draw()},settings:()=>Fo.setForm(),setup:()=>Fl.setup(0),setupgo:i=>Fl.setup(+i),
  setupsave:async i=>{i=+i;const g=k=>$(k)?.value.trim()||'';
   if(i===1){const a=g('f_a'),b=g('f_b');if(!a)return toast('Wie heißt du?');rename([a,b].filter(Boolean));await setDev({me:a})}
@@ -173,7 +174,7 @@ const A={
  helfer:()=>{if($('sh').open)close();Nn.helfer()},bitte:i=>Nn.bitte(i),bwen:n=>Nn.wen(n),hperson:i=>Nn.person(i),hpweg:i=>{const o=S.helfer[i];put('helfer',i,null);close();toast('Gelöscht',()=>put('helfer',i,o))},
  bohne:()=>{if(!Nn.gefragt(fv()))return toast('Es fehlt noch, was und wen.');close();toast('Gemerkt. Trag ein, wenn die Antwort da ist.')},bja:i=>{const o=S.bitte[i],n=o.d?nid():'';patch('bitte',i,{s:'ja'});if(n)put('items',n,{...base0,title:`${o.h}: ${o.n}`,cat:'termin',date:o.d,time:o.z||'',created:today()});toast(n?'Schön. Steht im Kalender.':'Schön.',()=>{put('bitte',i,o);if(n)put('items',n,null)})},
  bnein:i=>{const o=S.bitte[i];patch('bitte',i,{s:'nein'});toast('Kein Problem. Wer könnte noch?',()=>put('bitte',i,o))},bweg:i=>{const o=S.bitte[i],e=all('items').find(x=>!x.done&&x.title===`${o.h}: ${o.n}`&&x.date===o.d);put('bitte',i,null);if(e)put('items',e.id,null);toast('Ausgetragen',()=>{put('bitte',i,o);if(e)put('items',e.id,e)})},hdanke:async i=>{if(await shareText(Nn.dankText(S.bitte[i])))patch('bitte',i,{dank:1})},hdankok:i=>patch('bitte',i,{dank:1}),
- anpassen:()=>Fo.anpassen(),alles:()=>{st.alles=!st.alles;draw()},
+ anpassen:s=>{if($('sh').open)close();Au.seite(s||'alle')},anaus:k=>Au.schalte(k),gruppe:x=>Au.gruppe(x),favhoch:k=>Au.schiebe(k,-1),favtief:k=>Au.schiebe(k,1),favan:k=>{const n=Au.stern(k);buzz();if(!$('fs').open)toast(n?'Liegt auf deiner Favoriten-Seite':'Aus den Favoriten genommen',()=>Au.stern(k))},leistean:k=>Au.leisteAn(k)||toast(`Unten passen höchstens ${V.LMAX} neben „Favoriten“. Schalte erst eins aus.`),sopasst:()=>setDev({an:{...dev().an}}),alles:()=>{st.alles=!st.alles;draw()},
  // Baby-Tagebuch
  tagebuch:i=>{if($('sh').open)close();if(!Bu.tagebuch(i))toast('Das Tagebuch beginnt mit der Geburt')},futter:x=>{const i=x.indexOf('|');Bu.futterSetzen(x.slice(0,i),x.slice(i+1))},
  stillen:x=>{const i=x.indexOf('|'),a=x.slice(0,i),c=x.slice(i+1),l=laeuft(tags(c)),n=nid();if(l?.a===a)return;const t=Date.now(),alt=l&&{...l};if(l)put('tag',l.id,{kid:c,k:'e',a:l.a,t:l.t,d:Math.max(1,Math.round((t-l.t)/6e4))});put('tag',n,{kid:c,k:'e',a,t,r:1});buzz();toast(`${a==='l'?'Links':'Rechts'}, der Zähler läuft`,()=>{put('tag',n,null);if(alt)put('tag',alt.id,alt)})},
@@ -261,7 +262,6 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='bitte'){if(!v.b_n.trim()||!v.b_h.trim())return;if(await shareText(v.b_t.trim())){Nn.gefragt(v);close();toast('Gemerkt. Trag ein, wenn die Antwort da ist.')}}
  if(kind==='kpack'){const weg=Sk.raeume(kid(),id,v);close();toast(v.k_s==='weg'?'Platz im Schrank':'Steht unten bei den Kisten',weg)}
  if(kind==='kiste'){if(!Sk.kisteSpeichern(id,v))return;close();toast('Gespeichert')}
- if(kind==='anpassen'){const a=[...$('fm').querySelectorAll('[id^=v_]')].filter(e=>!e.checked).map(e=>e.id.slice(2));setDev({aus:a,phase:v.an_p});st.alles=false;close();draw();toast('Angepasst')}
  if(kind==='wiegen'){const r=Bu.wiegSpeichern(id,v);if(r.f)return toast(r.f);close();toast(Bu.kg(r.g)+' eingetragen')}
  if(kind==='flasche'){const m=Math.round(+v.fl_m);if(!(m>0&&m<=500))return toast('Wie viele ml waren es?');A.flml(`${m}|${id}`)}
  if(kind==='hebamme'){if(await shareText($('ht').value.trim()))close()}
@@ -274,7 +274,7 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='extra'){log(v.t.trim(),'haus',v.w);close();if(Fl.F?.n==='wald')Fl.wald(monday(today()))}
  if(kind==='set'){const m=v.mem.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);if(m.length)rename(m);setConf({land:v.land,kk:v.kk,talk:+v.talk});setDev({me:m.includes(v.me)?v.me:m[0]});close();toast('Gespeichert')}});
 $('fm').addEventListener('input',e=>{const t=e.target;if(t.id==='sq')$('sr').innerHTML=Ex.results(t.value);else if(t.id==='eq')Es.tippen(t.value);else if(Fo.sheet?.kind==='gabe')Kr.tipp();else if(Fo.sheet?.kind==='bitte')Nn.tippe(e);else if(t.dataset.wn!=null)Zu.wartWert(t);else if(t.id==='r_w')Es.form2();else if(t.id==='r_ein'){const p=e.inputType==='insertFromPaste';if(p&&/^\s*https?:\/\/\S+\s*$/.test(t.value)||t.value.trim().length>24&&(p||/\n.*\n/s.test(t.value)))Es.einlesen(t.value)}else Fo.live(e)});
-document.addEventListener('change',async e=>{const t=e.target,f=t.files;if(t.dataset.ez!=null)return Es.korbHaken(t.dataset.ez,t.checked);if(t.dataset.bz)return Sr.bringZeit(t.dataset.bz,t.value);if(t.dataset.nz)return Nn.nZeit(t.dataset.nz,t.value);if(t.id==='h_r')Hh.sync();if(t.id==='g_v')Ge.sync();if(t.id==='s_a')Zu.sync();if(t.id==='tk'||t.id==='ta')Bu.nachSync();if(t.dataset.wm!=null)Zu.wartWert(t);if(Fo.sheet?.kind==='bitte')Nn.tippe(e);if(t.id==='r_ein'&&t.value.trim())return void Es.einlesen(t.value);if(t.dataset.tt){const o=S.tag[t.dataset.tt];if(o&&/^\d\d:\d\d/.test(t.value)){const x=new Date(o.t);x.setHours(+t.value.slice(0,2),+t.value.slice(3,5),0,0);patch('tag',t.dataset.tt,{t:+x})}return}if(!f?.length)return;
+document.addEventListener('change',async e=>{const t=e.target,f=t.files;if(t.dataset.ez!=null)return Es.korbHaken(t.dataset.ez,t.checked);if(t.dataset.bz)return Sr.bringZeit(t.dataset.bz,t.value);if(t.dataset.nz)return Nn.nZeit(t.dataset.nz,t.value);if(t.id==='h_r')Hh.sync();if(t.id==='an_p'){setDev({phase:t.value});st.alles=false;return}if(t.id==='g_v')Ge.sync();if(t.id==='s_a')Zu.sync();if(t.id==='tk'||t.id==='ta')Bu.nachSync();if(t.dataset.wm!=null)Zu.wartWert(t);if(Fo.sheet?.kind==='bitte')Nn.tippe(e);if(t.id==='r_ein'&&t.value.trim())return void Es.einlesen(t.value);if(t.dataset.tt){const o=S.tag[t.dataset.tt];if(o&&/^\d\d:\d\d/.test(t.value)){const x=new Date(o.t);x.setHours(+t.value.slice(0,2),+t.value.slice(3,5),0,0);patch('tag',t.dataset.tt,{t:+x})}return}if(!f?.length)return;
  if('imp'in t.dataset)restore(f[0]);
  if('ics'in t.dataset)Ex.icsShow(await f[0].text());
  if('pics'in t.dataset){const s=Fo.sheet,l=[...f];for(const x of l){const id='p'+nid();try{await photoPut(id,await shrink(x,1800,.8));s?.pics?.push(id)}catch{toast('Das Bild ließ sich nicht lesen.')}}if(Fo.sheet===s)Fo.drawPics();
@@ -292,7 +292,6 @@ document.addEventListener('input',e=>{if(e.target.id==='rq')Es.suche(e.target.va
 document.addEventListener('paste',e=>{if(e.target.id!=='neu')return;const t=e.clipboardData?.getData('text')||'';if(t.trim().includes('\n')){e.preventDefault();toast(`${addShop(shopParse(t)).length} Sachen eingefügt`)}});
 
 /* ---------- Start ---------- */
-try{const t=localStorage.fk_tab;if(VIEWS[t])st.tab=t==='geschenke'?'planen':t}catch{}
 store.rules(Object.keys(CAT),OCC,Object.keys(REP));
 listen(()=>draw(),k=>{$('msg').hidden=false;$('msg').textContent=k==='blocked'?'Bitte schließ andere Fenster dieser App.':'Speichern hat nicht geklappt. Bitte App neu öffnen.'});
 const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht(),'#zehn':()=>A.zehn(),'#haushalt':()=>A.haushalt(),'#geld':()=>A.geld(),'#tagebuch':()=>A.tagebuch()};

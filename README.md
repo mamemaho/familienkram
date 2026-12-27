@@ -13,7 +13,9 @@ Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschir
 | Datei | Aufgabe |
 |---|---|
 | `js/app.js` | Start und alle Aktionen |
-| `js/views.js` | die sechs Reiter |
+| `js/views.js` | Favoriten und die übrigen Reiter, Verzeichnis aller Funktionen (`WERK`) |
+| `js/auswahl.js` | Aussuchen: Favoriten, Funktionen an und aus, Leiste unten, Abschnitte der Seite „Heute“ |
+| `js/bilder.js` | Bilder für die Kacheln der Bereiche |
 | `js/flows.js` | geführte Abläufe: Einrichten, Wochengespräch, Hüte, Wald, Abgleich, Karte |
 | `js/forms.js` | Eingabeblätter |
 | `js/extra.js` | Suche, schwere Tage, Kalenderdateien einlesen, Verlauf des Babytags |
