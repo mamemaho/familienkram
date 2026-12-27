@@ -30,6 +30,7 @@ Seite am iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschir
 | `js/beikost.js` | Beikost-Logbuch und Gefrierfach, mit dem Essensplan verbunden |
 | `js/flecken.js` | Flecken-Hilfe, richtet sich nach gemerkten Etiketten |
 | `js/start.js` | Startklar rund um die Geburt, Zurück in den Job, Bringen und Holen |
+| `js/feier.js`, `js/feierideen.js` | Geburtstage feiern: Gäste zählen, Essen nach Uhrzeit, Deko, Spiele, Checkliste, Ablauf, Einladung |
 | `js/haushalt.js` | Wäsche und Haushalt: wiederkehrende Arbeiten zum Abhaken |
 | `js/naechte.js` | Nächte aufteilen, Helfer fragen |
 | `js/schrank.js` | Kleiderschrank, Kisten, Geliehenes |

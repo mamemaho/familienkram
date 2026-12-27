@@ -24,6 +24,7 @@ import * as Sk from './schrank.js';
 import * as Bu from './buch.js';
 import * as Ge from './geld.js';
 import * as Zu from './zuhause.js';
+import * as Fe from './feier.js';
 import * as Au from './auswahl.js';
 import {fsClose} from './flows.js';
 import {lock as lockUp,unlock,findGiro,give,bundle,take,noteText,noteTake,shrink,ics,url64,base,ios,alone} from './sync.js';
@@ -41,7 +42,7 @@ function render(){raf=0;Kr.umzug();const a=document.activeElement,id=a?.id&&$('v
  pics($('view'));try{const n=V.entries().filter(e=>e.k==='i'&&e.date&&e.date<=today()&&(!named()||!e.who||e.who===me()||e.who==='beide')).length;if(navigator.setAppBadge&&globalThis.Notification?.permission==='granted')n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch{}}
 const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{render();if(N.an()&&$('fs').open)N.zeichne();if(Fl.F?.n==='denk')Fl.denk();seiteNeu()})};
 // Offene Vollbildseiten zeichnen sich nach jeder Änderung neu
-function seiteNeu(){if(!$('fs').open)return;const p=document.querySelector('#fsb [data-plan]')?.dataset.plan;if(!p)return;if(/^(startklar|job)$/.test(p))return Sr.neu();if(document.activeElement?.dataset?.nz)return;({haushalt:Hh.haushalt,naechte:Nn.naechte,helfer:Nn.helfer,tagebuch:Bu.tagebuch,geld:Ge.geld,zuhause:Zu.zuhause,auswahl:Au.seite})[p]?.()}
+function seiteNeu(){if(!$('fs').open)return;const p=document.querySelector('#fsb [data-plan]')?.dataset.plan;if(!p)return;if(/^(startklar|job)$/.test(p))return Sr.neu();if(document.activeElement?.dataset?.nz)return;({haushalt:Hh.haushalt,naechte:Nn.naechte,helfer:Nn.helfer,tagebuch:Bu.tagebuch,geld:Ge.geld,zuhause:Zu.zuhause,auswahl:Au.seite,feier:Fe.feier})[p]?.()}
 const go=(f)=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const v=document.startViewTransition(()=>{f();render()});for(const p of[v.ready,v.finished])p?.catch(()=>{})}else{f();render()}};
 
 /* ---------- Erledigen ---------- */
@@ -185,6 +186,13 @@ const A={
  geld:()=>{if($('sh').open)close();Ge.geld()},gmonat:m=>Ge.monatWahl(m),postneu:x=>Ge.neu(x),posten:i=>Ge.form(i),gdatum:x=>{const[f,d]=x.split('|');$(f).value=d},postweg:i=>{const o=S.posten[i];put('posten',i,null);close();toast('Gelöscht',()=>put('posten',i,o))},
  vkuend:i=>Ge.kuendigen(i),vcopy:()=>copy($('kt').value),vgek:x=>{const[i,d]=x.split('|'),o=S.posten[i];Ge.gekuendigt(i,d);close();toast(isD(d)?`Gekündigt zum ${fmt(d,dm)}`:'Als gekündigt markiert',()=>put('posten',i,o))},vdoch:i=>{Ge.dochNicht(i);close();toast('Läuft wieder')},vbleibt:i=>{const o=S.posten[i];Ge.bleibt(i);toast('Bleibt. Vor der nächsten Frist meldet sich die App wieder.',()=>put('posten',i,o))},
  // Zuhause und Auto
+ feier:()=>{if($('sh').open)close();Fe.oeffne()},feierauf:i=>{if($('sh').open)close();Fe.oeffne(i)},feliste:()=>Fe.listeZeigen(),feierneu:x=>Fe.neu(x),feform:i=>Fe.form(i),fetab:t=>Fe.tab(t),fedatum:d=>{$('f_d').value=d;Fe.sync()},
+ feweg:i=>{const u=Fe.loesche(i);close();Fe.feier();toast('Gelöscht',u)},fewieder:i=>{Fe.wieder(i);toast('Gäste übernommen. Tag und Uhrzeit bitte prüfen.')},feck:k=>{const f=document.querySelector('#fsb [data-ft]')&&Fe.aktuell();if(f){Fe.haken(f,k);buzz()}},fedone:x=>{const[i,k]=x.split('|');toast('Erledigt',Fe.haken(i,k))},
+ feg:i=>Fe.gastForm(i),fegs:i=>{Fe.gastStatus(i);buzz()},fegz:x=>Fe.gastZahl(x),fegweg:i=>{const o=S.gast[i];put('gast',i,null);close();toast('Von der Liste genommen',()=>put('gast',i,o))},
+ fees:k=>Fe.waehle('es',k),fede:k=>Fe.waehle('de',k),fespi:k=>Fe.waehle('sp',k),femotto:k=>Fe.motto(k),feeigen:k=>Fe.eigenForm(k),fegericht:k=>Fe.gericht(k),fetrotz:()=>Fe.trotzdem(),
+ fekauf:()=>Fe.ueber.kauf()||toast('Such erst etwas aus'),fegkauf:k=>Fe.ueber.eins(k),fedkauf:()=>{const i=Fe.aktuell(),L=Fe.ueber.deko();if(!L.length)return toast('Such erst etwas aus');const ids=addShop(L,'rest'),alt=S.feier[i].dk;Fe.gekauft(i,'dk');toast(ids.length?`${ids.length===1?'Eine Sache steht':ids.length+' Sachen stehen'} auf der Einkaufsliste`:'Steht schon auf der Liste',ids.length?()=>{ids.forEach(x=>put('einkauf',x,null));patch('feier',i,{dk:alt||''})}:null)},
+ femat:()=>{const ids=addShop(Fe.ueber.material(),'rest');toast(ids.length?`${ids.length===1?'Eine Sache steht':ids.length+' Sachen stehen'} auf der Einkaufsliste`:'Steht schon auf der Liste',ids.length?()=>ids.forEach(x=>put('einkauf',x,null)):null)},
+ feinl:async i=>{const f={...S.feier[i],id:i},ok=await shareText(Fe.einladung(f),'','Einladung');if(ok!==false&&!f.t_einl)toast('Einladung ist abgehakt',Fe.haken(i,'einl'))},feplan:i=>shareText(Fe.planText({...S.feier[i],id:i})),
  zuhause:()=>{if($('sh').open)close();Zu.zuhause()},sachneu:x=>Zu.sachNeu(x),sache:i=>Zu.form(i),sachweg:i=>{const o=S.sache[i];put('sache',i,null);close();toast('Gelöscht',()=>put('sache',i,o))},wartneu:()=>Zu.wartNeu(),wartweg:i=>Zu.wartWeg(i),kontakt:i=>Zu.kontakt(i),kontweg:i=>{const o=S.kontakt[i];put('kontakt',i,null);close();toast('Gelöscht',()=>put('kontakt',i,o))},
  zwart:x=>{const o=S.sache[x.split('|')[0]],w=o?.w[+x.split('|')[1]];if(!w)return;const weg=Zu.gewartet(x),l=log(`${o.n}: ${w.n}`,'haus');toast('Erledigt',()=>{weg();put('log',l,null)})},zspaeter:x=>toast('Kommt in einer Woche wieder',Zu.spaeter(x)),zgok:i=>{const o=S.sache[i];patch('sache',i,{gok:Zu.gewaehr(o)});toast('Gut zu wissen',()=>put('sache',i,o))},
  ztuev:i=>{const r=Zu.tuevNeu(i);toast(`Neue Plakette bis ${D(r.m+'-01').toLocaleDateString('de-DE',{month:'long',year:'numeric'})}`,r.weg)},zterm:i=>Fo.itemForm('',{title:`${S.sache[i].n}: TÜV`,cat:'termin',who:owner('auto')}),
@@ -248,7 +256,7 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='wo'){put('wo',id||nid(),{t:v.t.trim(),o:v.o.trim()});close()}
  if(kind==='epick'){const q=v.eq.trim();if(!q)return;const w=document.querySelectorAll('#el [data-a="eset"]'),g=[...w].find(b=>b.querySelector('b').textContent.toLowerCase()===q.toLowerCase());g?A.eset(g.dataset.id):A.efrei(q)}
  if(kind==='erez'){const i=Es.speichere(v,id),auf=$('fs').open;if(!i)return;close();if(auf&&Es.offenIst('rezept')&&Es.aktuell().id===id)Es.neu();else Es.rezept(i);toast(id?'Gespeichert':'Gemerkt')}
- if(kind==='eshop'){const r=Es.aufListe();close();Es.neu();toast(`${r.n===1?'Eine Sache steht':r.n+' Sachen stehen'} auf der Einkaufsliste`,()=>A.gosub('einkauf:liste'),'Ansehen')}
+ if(kind==='eshop'){const r=Es.aufListe(),fi=Fo.sheet?.feier;close();if(fi)Fe.gekauft(fi,'ek');Es.neu();toast(`${r.n===1?'Eine Sache steht':r.n+' Sachen stehen'} auf der Einkaufsliste`,()=>A.gosub('einkauf:liste'),'Ansehen')}
  if(kind==='efill'){const r=Es.fuelle();close();Es.neu();toast(`${r.n===1?'Ein Vorschlag':r.n+' Vorschläge'} eingetragen`,r.weg)}
  if(kind==='kost'){Bk.speichere(id,v);close();Bk.logNeu();if(v.ko_r==='nein')return toast('Gerichte damit schlägt der Plan nicht mehr vor');toast('Gespeichert')}
  if(kind==='frost'){const i=Bk.frostSpeichere(id,v);if(!i)return;close();Bk.fachNeu();toast(id?'Gespeichert':'Liegt im Gefrierfach',id||Bk.fachOffen()?null:()=>A.gefrierfach(),'Ansehen')}
@@ -268,12 +276,15 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='posten'){const r=Ge.speichere(id,v);if(r.f)return toast(r.f);close();toast('Gespeichert')}
  if(kind==='vkuend')shareText($('kt').value.trim());
  if(kind==='sache'){if(!Zu.speichere(id,v))return;close();toast('Gespeichert')}
+ if(kind==='feier'){if(!Fe.speichere(id,v))return;close();Fe.feier()}
+ if(kind==='gast'){Fe.gastSpeichern(id,v);close()}
+ if(kind==='feeigen'){Fe.eigenes(id,v.e_t);close()}
  if(kind==='kontakt'){Zu.kontaktSpeichern(id,v);close()}
  if(kind==='bre'){setConf({sb:num(v.sb),bre:num(v.bre)});close()}
  if(kind==='packname'){const n=nid();put('pack',n,{n:v.t.trim(),l:[]});close();Fl.pack(n)}
  if(kind==='extra'){log(v.t.trim(),'haus',v.w);close();if(Fl.F?.n==='wald')Fl.wald(monday(today()))}
  if(kind==='set'){const m=v.mem.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);if(m.length)rename(m);setConf({land:v.land,kk:v.kk,talk:+v.talk});setDev({me:m.includes(v.me)?v.me:m[0]});close();toast('Gespeichert')}});
-$('fm').addEventListener('input',e=>{const t=e.target;if(t.id==='sq')$('sr').innerHTML=Ex.results(t.value);else if(t.id==='eq')Es.tippen(t.value);else if(Fo.sheet?.kind==='gabe')Kr.tipp();else if(Fo.sheet?.kind==='bitte')Nn.tippe(e);else if(t.dataset.wn!=null)Zu.wartWert(t);else if(t.id==='r_w')Es.form2();else if(t.id==='r_ein'){const p=e.inputType==='insertFromPaste';if(p&&/^\s*https?:\/\/\S+\s*$/.test(t.value)||t.value.trim().length>24&&(p||/\n.*\n/s.test(t.value)))Es.einlesen(t.value)}else Fo.live(e)});
+$('fm').addEventListener('input',e=>{const t=e.target;if(t.id==='sq')$('sr').innerHTML=Ex.results(t.value);else if(t.id==='eq')Es.tippen(t.value);else if(Fo.sheet?.kind==='gabe')Kr.tipp();else if(Fo.sheet?.kind==='bitte')Nn.tippe(e);else if(Fo.sheet?.kind==='feier')Fe.sync();else if(t.dataset.wn!=null)Zu.wartWert(t);else if(t.id==='r_w')Es.form2();else if(t.id==='r_ein'){const p=e.inputType==='insertFromPaste';if(p&&/^\s*https?:\/\/\S+\s*$/.test(t.value)||t.value.trim().length>24&&(p||/\n.*\n/s.test(t.value)))Es.einlesen(t.value)}else Fo.live(e)});
 document.addEventListener('change',async e=>{const t=e.target,f=t.files;if(t.dataset.ez!=null)return Es.korbHaken(t.dataset.ez,t.checked);if(t.dataset.bz)return Sr.bringZeit(t.dataset.bz,t.value);if(t.dataset.nz)return Nn.nZeit(t.dataset.nz,t.value);if(t.id==='h_r')Hh.sync();if(t.id==='an_p'){setDev({phase:t.value});st.alles=false;return}if(t.id==='g_v')Ge.sync();if(t.id==='s_a')Zu.sync();if(t.id==='tk'||t.id==='ta')Bu.nachSync();if(t.dataset.wm!=null)Zu.wartWert(t);if(Fo.sheet?.kind==='bitte')Nn.tippe(e);if(t.id==='r_ein'&&t.value.trim())return void Es.einlesen(t.value);if(t.dataset.tt){const o=S.tag[t.dataset.tt];if(o&&/^\d\d:\d\d/.test(t.value)){const x=new Date(o.t);x.setHours(+t.value.slice(0,2),+t.value.slice(3,5),0,0);patch('tag',t.dataset.tt,{t:+x})}return}if(!f?.length)return;
  if('imp'in t.dataset)restore(f[0]);
  if('ics'in t.dataset)Ex.icsShow(await f[0].text());
@@ -286,15 +297,16 @@ $('sh').addEventListener('click',e=>{if(e.target===$('sh'))close()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){from=b.classList.contains('tick')?b.getBoundingClientRect():null;A[b.dataset.a](b.dataset.id)}else if(!b&&e.target.closest('header.big'))Fl.wald()});
 document.addEventListener('submit',e=>{if(e.target.id==='nf'){e.preventDefault();const t=$('nice').value.trim();if(t){const n=nid();put('momente',n,{d:today(),t,first:'',kid:kid()?.id||'',pic:''});toast('Gemerkt. Schlaf gut.',()=>Fo.momentForm(n),'Foto dazu')}}
  if(e.target.id==='kf'){e.preventDefault();const f=Bk.eigenes($('kn').value);if(f){Bk.logNeu();toast(`${Bk.name(f)} steht im Logbuch`)}}
+ if(e.target.id==='gf'){e.preventDefault();const r=Fe.gastNeu($('gneu').value);if(r.L.length){const e0=r.L.reduce((s,g)=>s+g.e+g.k,0);toast(r.L.length===1?`${r.L[0].n} steht auf der Liste`:`${r.L.length} Einträge, ${e0} Personen`,r.weg)}$('gneu')?.focus({preventScroll:true})}
  if(e.target.id==='pf'){e.preventDefault();const v=$('pn').value,id=Fl.F?.id;if(v.trim()&&S.pack[id]){patch('pack',id,{l:[...S.pack[id].l,...v.split(',').map(t=>({t:t.trim(),ok:false})).filter(i=>i.t)]});Fl.pack(id);$('fs').scrollTop=1e6;$('pn').focus()}}
  if(e.target.id==='ef'){e.preventDefault();const v=$('neu').value;$('neu').value=draft.neu='';addShop(shopParse(v));requestAnimationFrame(()=>requestAnimationFrame(()=>$('neu')?.focus()))}});
-document.addEventListener('input',e=>{if(e.target.id==='rq')Es.suche(e.target.value);if(e.target.id==='neu')draft.neu=e.target.value;if(e.target.id==='q'){st.q=e.target.value;draw()}});
+document.addEventListener('input',e=>{if(e.target.id==='rq')Es.suche(e.target.value);if(e.target.id==='gneu')Fe.tippe(e.target.value);if(e.target.id==='neu')draft.neu=e.target.value;if(e.target.id==='q'){st.q=e.target.value;draw()}});
 document.addEventListener('paste',e=>{if(e.target.id!=='neu')return;const t=e.clipboardData?.getData('text')||'';if(t.trim().includes('\n')){e.preventDefault();toast(`${addShop(shopParse(t)).length} Sachen eingefügt`)}});
 
 /* ---------- Start ---------- */
 store.rules(Object.keys(CAT),OCC,Object.keys(REP));
 listen(()=>draw(),k=>{$('msg').hidden=false;$('msg').textContent=k==='blocked'?'Bitte schließ andere Fenster dieser App.':'Speichern hat nicht geklappt. Bitte App neu öffnen.'});
-const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht(),'#zehn':()=>A.zehn(),'#haushalt':()=>A.haushalt(),'#geld':()=>A.geld(),'#tagebuch':()=>A.tagebuch()};
+const jump={'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht(),'#zehn':()=>A.zehn(),'#haushalt':()=>A.haushalt(),'#geld':()=>A.geld(),'#tagebuch':()=>A.tagebuch(),'#feier':()=>A.feier()};
 // Nachts auf Wunsch gleich dunkel. Wer die App nur kurz verlässt, behält, was offen war.
 const vonSelbst=()=>dev().nacht&&N.stunde()&&N.klein().length&&!$('sh').open&&!$('fs').open&&N.nacht();let weg=0;
 nav();
