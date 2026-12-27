@@ -1,7 +1,7 @@
 // Toolbox: kleine Helfer für zu Hause. Den Anfang macht der Wäsche-Guide mit gemerkten Etiketten.
 import {$,esc,icon,nid} from './util.js';
 import {S,put} from './store.js';
-import {fs,solo} from './voll.js';
+import {fs,solo,tabs} from './voll.js';
 import {SYM,GRP,sym,base,symName,geordnet,plan,bild} from './waesche.js';
 const X=(a,l,id='',c='')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 const FORM={w:'der Bottich',b:'das Dreieck',t:'das Quadrat',i:'das Bügeleisen',r:'der Kreis'},ALLE=Object.keys(SYM),seltene=ALLE.filter(i=>SYM[i].alt);
@@ -17,7 +17,8 @@ const gitter=l=>`<div class="wg">${l.map(kachel).join('')}</div>`;
 const etikett=()=>GRP.map(([g,n])=>{const l=W.sel.filter(i=>SYM[i].g===g);return`<button type="button" class="${l.length?'has':''}" data-a="wjump" data-id="${g}" aria-label="${n}, ${l.length?l.map(symName).join(' und '):'noch nichts gewählt'}">${l.length?sym(l.at(-1),W.dots):base(g)}<small>${n}</small>${l.length>1?`<i>${l.length}</i>`:''}</button>`}).join('');
 const leiste=()=>{const s=W.sel.at(-1);return s?`<p><b>${esc(symName(s))}.</b> ${esc(SYM[s].d)}</p>${X('wshow',`So waschen${W.sel.length>1?`, ${W.sel.length} Zeichen`:''}`,'','go full')}`:'<p><b>Noch nichts angetippt.</b> Das Etikett sitzt meist innen an der Seitennaht oder im Nacken.</p>'};
 function zeichen(y=0){const G=g=>ALLE.filter(i=>SYM[i].g===g&&!SYM[i].alt),kopf=(g,n)=>`<h3>${n} <span class="soft">${FORM[g]}</span></h3>`;
- fs(`<div class="wtop"><div class="hd"><h2>Wäsche-Guide</h2><div style="display:flex;gap:4px"><button type="button" class="btn" data-a="wclear" id="wc"${W.sel.length?'':' hidden'}>Leeren</button>${solo?'':`<button type="button" class="ib" data-a="tteil" data-id="waesche" id="wt"${W.sel.length?' hidden':''} aria-label="Nur den Wäsche-Guide verschicken">${icon('share')}</button>`+zu()}</div></div><div class="etk" id="wl">${etikett()}</div></div>
+ const weg=`<button type="button" class="btn" data-a="wclear" id="wc"${W.sel.length?'':' hidden'}>Leeren</button>`,etk=`<div class="etk" id="wl">${etikett()}</div>`;
+ fs(`${solo?`${tabs('start',weg)}<div class="wtop" style="margin-top:0">${etk}</div>`:`<div class="wtop"><div class="hd"><h2>Wäsche-Guide</h2><div style="display:flex;gap:4px">${weg}<button type="button" class="ib" data-a="tteil" data-id="waesche" id="wt"${W.sel.length?' hidden':''} aria-label="Nur den Wäsche-Guide verschicken">${icon('share')}</button>${zu()}</div></div>${etk}</div>`}
  <p class="soft" style="margin-top:12px">Tippe alles an, was auf dem Etikett steht. Mehrere Teile auf einmal? Dann die Zeichen von allen antippen, es gilt das schonendste.</p>
  <section id="wg_w">${kopf('w','Waschen')}${gitter(G('w'))}<button type="button" class="link wlink" data-a="wdots">${W.dots?'Auf dem Etikett stehen Zahlen':'Auf dem Etikett sind Punkte statt Zahlen'}</button></section>
  <section id="wg_b">${kopf('b','Bleichen')}${gitter(G('b'))}</section>

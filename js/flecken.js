@@ -2,10 +2,11 @@
 // Nach IKW (Waschtipps für Eltern), Verbraucherzentrale Hamburg, Forum Waschen und dm.
 import {$,esc,icon} from './util.js';
 import {S} from './store.js';
-import {fs,solo} from './voll.js';
+import {fs,solo,tabs} from './voll.js';
 import {plan} from './waesche.js';
 import {schraenke} from './toolbox.js';
-const kopf=(t,z)=>`<div class="hd">${solo&&!z&&solo!=='flecken'?`<button type="button" class="btn wbk" data-a="flecken">${icon('left','chev')}Zurück</button>`:''}${z?`<button type="button" class="btn wbk" data-a="flecken">${icon('left','chev')}Flecken</button>`:`<h2>${t}</h2>`}${solo?'':`<div style="display:flex;gap:4px">${z?'':`<button type="button" class="ib" data-a="tteil" data-id="flecken" aria-label="Nur die Flecken-Hilfe verschicken">${icon('share')}</button>`}<button type="button" class="ib" data-a="fsclose" aria-label="Schließen">${icon('x')}</button></div>`}</div>`;
+const X='<button type="button" class="ib" data-a="fsclose" aria-label="Schließen">'+icon('x')+'</button>',WEG=`<button type="button" class="btn wbk" data-a="flecken">${icon('left','chev')}Flecken</button>`;
+const kopf=(t,z)=>solo?z?`<div class="hd">${WEG}</div>`:tabs('flecken'):`<div class="hd">${z?WEG+X:`<h2>${t}</h2><div style="display:flex;gap:4px"><button type="button" class="ib" data-a="tteil" data-id="flecken" aria-label="Wäsche-Guide mit Flecken-Hilfe verschicken">${icon('share')}</button>${X}</div>`}</div>`;
 /* n Name, c Farbe, a Art: farbe (Bleiche hilft), eiweiss (nur kalt), fett, erde, stift. s sofort, x was man lässt, w für Wolle und Seide, r Rest */
 const FL={
  moehre:{n:'Möhre, Kürbis, Brei',c:'#f0913a',a:'farbe',s:'Brei abheben, mit kaltem Wasser von links ausspülen.',sonne:1},
@@ -27,7 +28,7 @@ const klecks=(c,i=0)=>`<svg class="kl" viewBox="0 0 64 56" aria-hidden="true"><p
 let F={i:'',t:'',s:null};
 export const offenFl=()=>!!document.querySelector('#fsb .flg,#fsb .flw');
 export const mit=s=>flecken(s?.length?[...s]:null);
-export function flecken(sel){if(sel!==undefined)F={i:'',t:sel?'etikett':F.t||'',s:sel||null};fs(`${kopf('Flecken-Hilfe')}<p style="margin-top:0">Was ist es? Je frischer, desto besser.</p><div class="flg">${Object.entries(FL).map(([k,f],i)=>`<button type="button" data-a="fleck" data-id="${k}">${klecks(f.c,i)}<b>${f.n}</b></button>`).join('')}</div><p class="soft" style="margin-top:16px">Ein Fleck, den du nicht findest? Kalt ausspülen, Seife, dann waschen. Das verträgt fast alles, und in den Trockner kommt das Teil erst, wenn der Fleck weg ist.</p>`)}
+export function flecken(sel){if(sel!==undefined)F={i:'',t:sel?'etikett':F.t==='etikett'?'':F.t||'',s:sel||null};fs(`${kopf('Flecken-Hilfe')}<p style="margin-top:${solo?14:0}px">Was ist es? Je frischer, desto besser.</p><div class="flg">${Object.entries(FL).map(([k,f],i)=>`<button type="button" data-a="fleck" data-id="${k}">${klecks(f.c,i)}<b>${f.n}</b></button>`).join('')}</div><p class="soft" style="margin-top:16px">Ein Fleck, den du nicht findest? Kalt ausspülen, Seife, dann waschen. Das verträgt fast alles, und in den Trockner kommt das Teil erst, wenn der Fleck weg ist.</p>`)}
 const TEILE=[['','Baumwolle, bunt'],['weiss','Weißes'],['wolle','Wolle, Seide']];
 function teil(){const e=S.etikett[F.t];if(F.t==='etikett'&&F.s)return{n:'dieses Etikett',p:plan(F.s),wo:false,e:1};if(e){const p=plan(e.s,e);return{n:e.n,p,wo:!!e.wo,weiss:e.f==='weiss',e:1}}return{n:'',p:null,wo:F.t==='wolle',weiss:F.t==='weiss'}}
 export function schritte(i,o){const f=FL[i],p=o.p,t=p?.t??p?.h,v=o.v,wo=o.wo,L=[],hand=p&&!p.t&&p.h,nie=p?.no;const add=(h,x)=>L.push([h,x]);

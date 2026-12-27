@@ -2,7 +2,7 @@
  "id": "./",
  "name": "Wäsche-Guide",
  "short_name": "Wäsche",
- "description": "Zeichen vom Etikett antippen und sehen, wie das Teil gewaschen wird.",
+ "description": "Zeichen vom Etikett antippen und richtig waschen. Mit Hilfe bei Flecken.",
  "lang": "de",
  "start_url": "./",
  "scope": "./",

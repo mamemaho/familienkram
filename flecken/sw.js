@@ -1,5 +1,3 @@
-// Hält diese Seite offline bereit. Erzeugt von tools/version.mjs, nicht von Hand ändern.
-const VERSION='solo-flecken-825d2c6dfd', FILES=["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","../app.css","../fonts/figtree-400.woff2","../fonts/figtree-600.woff2","../fonts/figtree-700.woff2","../fonts/gabarito-600.woff2","../fonts/gabarito-800.woff2","../js/solo.js","../js/voll.js","../js/util.js","../js/store.js","../js/waesche.js","../js/toolbox.js","../js/flecken.js"];
-addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
-addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('solo-flecken-')&&x!==VERSION).map(x=>caches.delete(x)))).then(()=>clients.claim())));
-addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(caches.open(VERSION).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});
+// Die Flecken-Hilfe liegt jetzt im Wäsche-Guide. Räumt den alten Offline-Speicher dieser Seite weg.
+addEventListener('install',()=>skipWaiting());
+addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('solo-flecken-')).map(x=>caches.delete(x)))).then(()=>registration.unregister())));
