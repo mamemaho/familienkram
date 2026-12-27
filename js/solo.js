@@ -16,6 +16,7 @@ const A={tab:s=>setze(s),wtap:Tb.tippen,wjump:Tb.springen,wdots:Tb.punkte,wclear
  fleckw:()=>vor('flecken'),flecken:()=>zurueck('flecken'),fleck:i=>vor('fleck',()=>Fk.fleck(i,undefined)),flteil:t=>Fk.fleck(undefined,t)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a]?.(b.dataset.id)});
 addEventListener('popstate',e=>{tiefe=e.state?.n||0;const l=link();l?setze(l):(SEITE[e.state?.s]||SEITE.start)()});
+addEventListener('hashchange',()=>link()&&setze(link()));
 box.addEventListener('cancel',e=>e.preventDefault());
 box.addEventListener('close',()=>box.showModal());
 Tb.oeffnen('');
