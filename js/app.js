@@ -68,9 +68,9 @@ async function deliver(name,data,ok,fail='Verschicken ging hier nicht.'){const e
 
 /* ---------- Kalender ---------- */
 const stamp=i=>[i.date,i.time||'',i.title].join('|');
-function calList(v){const T=today(),R=refs(),l=[];if(v.x_items)l.push(...all('items').filter(i=>!i.done&&i.date>=T&&!i.cal),...Ge.termine(T),...Zu.termine(T));
- if(v.x_feste)for(const f of all('feste')){const d=nextOcc(f);if(d>=T)l.push({id:'fest-'+f.id,title:`${f.occ}: ${f.name}`,date:d,al:'-P6DT15H',repeat:!ONCE.includes(f.occ)&&!['Ostern','Muttertag','Vatertag'].includes(f.occ)?'m12':''})}
- if(v.x_u)for(const c of kids())for(const p of PLAN(c.birth))if(!R.has(c.id+':'+p.k)&&(p.tol||p.e)>=T)l.push({id:`plan-${c.id}-${p.k}`,title:`${p.t.replace(/ \(je nach.*/,'')} für ${c.name}: Termin machen`,date:p.s<T?plus(T,1):p.s,note:p.u?`Zeitraum bis ${fmt(p.e)}, spätestens ${fmt(p.tol)}`:'Zeitpunkt mit der Praxis abstimmen'});
+function calList(v){const T=today(),R=refs(),l=[];if(v.x_items)l.push(...all('items').filter(i=>!i.done&&i.date>=T&&!i.cal),...V.weg('geld')?[]:Ge.termine(T),...V.weg('zuhause')?[]:Zu.termine(T));
+ if(v.x_feste&&!V.weg('ges'))for(const f of all('feste')){const d=nextOcc(f);if(d>=T)l.push({id:'fest-'+f.id,title:`${f.occ}: ${f.name}`,date:d,al:'-P6DT15H',repeat:!ONCE.includes(f.occ)&&!['Ostern','Muttertag','Vatertag'].includes(f.occ)?'m12':''})}
+ if(v.x_u&&!V.weg('vor'))for(const c of kids())for(const p of PLAN(c.birth))if(!R.has(c.id+':'+p.k)&&(p.tol||p.e)>=T)l.push({id:`plan-${c.id}-${p.k}`,title:`${p.t.replace(/ \(je nach.*/,'')} für ${c.name}: Termin machen`,date:p.s<T?plus(T,1):p.s,note:p.u?`Zeitraum bis ${fmt(p.e)}, spätestens ${fmt(p.tol)}`:'Zeitpunkt mit der Praxis abstimmen'});
  if(v.x_t){const d=(conf().talk??0)-D(T).getDay();l.push({id:'wochengespraech',title:'Wochengespräch, in Familienkram geführt',date:plus(T,d<0?d+7:d),time:'20:00',repeat:'w1'})}
  const x=dev().exp||{};return v.x_new?l.filter(i=>/^(plan-|wochengespr)/.test(i.id)?!x[i.id]:x[i.id]!==stamp(i)):l}
 async function toCal(l){if(!l.length)return toast('Nichts Neues für den Kalender.');const exp={...dev().exp};l.forEach(i=>exp[i.id]=stamp(i));const d=ics(l);
