@@ -1,7 +1,7 @@
 // Nach jeder Änderung ausführen: node tools/version.mjs
 // Schreibt sw.js neu, damit installierte Apps die neue Fassung laden.
 import {readdirSync,readFileSync,writeFileSync,statSync} from 'node:fs';import {createHash} from 'node:crypto';import {join,relative,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
-const root=join(dirname(fileURLToPath(import.meta.url)),'..'),out=[],walk=d=>{for(const f of readdirSync(d).sort()){if(/^(\.|tools$|README|sw\.js$|node_modules$|waesche$|flecken$)|LICENSE|test/.test(f))continue;const p=join(d,f);statSync(p).isDirectory()?walk(p):out.push(relative(root,p).replaceAll('\\','/'))}};walk(root);
+const root=join(dirname(fileURLToPath(import.meta.url)),'..'),out=[],walk=d=>{for(const f of readdirSync(d).sort()){if(/^(\.|tools$|README|sw\.js$|node_modules$|waesche$|flecken$|kalendertest$)|LICENSE|test/.test(f))continue;const p=join(d,f);statSync(p).isDirectory()?walk(p):out.push(relative(root,p).replaceAll('\\','/'))}};walk(root);
 const h=createHash('sha256');for(const f of out)h.update(f).update(readFileSync(join(root,f)));const v=h.digest('hex').slice(0,10);
 writeFileSync(join(root,'sw.js'),`// Hält die App offline bereit. Erzeugt von tools/version.mjs, nicht von Hand ändern.
 const VERSION='fk-${v}', FILES=${JSON.stringify(['./',...out])};

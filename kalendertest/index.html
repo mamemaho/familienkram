@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Kalender-Test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../dach-192.png"><link rel="apple-touch-icon" href="../dach-180.png"><meta name="apple-mobile-web-app-title" content="Kalender-Test">
+<link rel="stylesheet" href="../app.css">
+<style>main{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:60px}h1{font-size:30px;margin:0 0 8px}h2{margin:34px 0 10px}ol.s{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:10px}ol.s>li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}ol.s>li::before{content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--dark);color:var(--ondark);font:800 17px/34px Gabarito,sans-serif;text-align:center}ol.s b{font-weight:700}kbd{font:700 16px Figtree,sans-serif;background:var(--fill);border-radius:8px;padding:2px 8px;white-space:nowrap}ol.s p{margin:6px 0 0}.pa{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:10px 0 2px;align-items:center}</style></head>
+<body><main class="w">
+<h1>Kalender-Test</h1><p>Hier probierst du aus, ob ein Termin mit einem Tipp in deinen Apple Kalender kommt. Diese Seite speichert nichts und schickt nichts ins Internet. Der Termin geht nur an die App „Kurzbefehle“ auf deinem iPhone.</p>
+<h2>1. Kurzbefehl anlegen</h2>
+<ol class="s">
+<li><div>Öffne die App <b>Kurzbefehle</b> und tippe oben auf <kbd>+</kbd>.</div></li>
+<li><div>Tippe oben auf den Namen, dann auf <b>Umbenennen</b>, und nenne ihn genau <kbd>Familienkram</kbd></div></li>
+<li><div>Such unten nach <b>Wörterbuch aus Eingabe abrufen</b> und tippe es an.<p class="soft">Im Baustein auf „Eingabe“ tippen und <b>Kurzbefehleingabe</b> auswählen.</p></div></li>
+<li><div>Such nach <b>Neues Ereignis hinzufügen</b> und tippe es an.</div></li>
+<li><div>Fülle drei Felder. Tippe ins Feld, wähle über der Tastatur <b>Wörterbuch</b>, tippe dann auf das eingefügte „Wörterbuch“ und gib den Schlüssel ein:<div class="pa"><span>Titel</span><span><kbd>titel</kbd></span><span>Beginn</span><span><kbd>start</kbd></span><span>Ende</span><span><kbd>ende</kbd></span></div><p class="soft">Alles klein geschrieben.</p></div></li>
+<li><div>Wähle im selben Baustein deinen <b>Kalender</b> aus, zum Beispiel euren gemeinsamen. Steht er nicht da, klapp den Baustein mit dem Pfeil auf. Dann auf <b>Fertig</b> oder den Haken.</div></li>
+</ol>
+<h2>2. Termin übergeben</h2>
+<div class="card"><label style="margin-top:0">Titel<input id="t" maxlength="80" value="Test aus Familienkram"></label><div class="two"><label>Tag<input id="d" type="date"></label><label>Uhrzeit<input id="u" type="time" value="15:00"></label></div>
+<div class="bar"><a class="btn go full" id="los" href="#">In den Apple Kalender</a></div><p class="soft" style="margin-bottom:0">Beim ersten Mal fragt das iPhone, ob es „Kurzbefehle“ öffnen darf und ob der Kurzbefehl in den Kalender schreiben darf.</p></div>
+<details><summary>Der Termin steht am falschen Tag oder es gibt eine Fehlermeldung zum Datum</summary><p>Dann versteht dein iPhone die Schreibweise anders. Probier diesen Knopf und sag mir, welcher geklappt hat.</p><div class="bar"><a class="btn full" id="los2" href="#">Mit anderem Datumsformat übergeben</a></div></details>
+<h2>3. Das möchte ich wissen</h2>
+<ul class="pkt"><li>Steht der Termin im richtigen Kalender und zur richtigen Zeit?</li><li>Wie fühlt sich der Sprung zu „Kurzbefehle“ und zurück an?</li><li>Kommt beim zweiten Termin noch eine Rückfrage?</li></ul>
+<p class="soft">Den Testtermin kannst du danach im Kalender löschen.</p>
+</main><script type="module" src="test.js"></script></body></html>
