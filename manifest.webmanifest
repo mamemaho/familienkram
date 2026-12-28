@@ -8,21 +8,21 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#1b5f9c",
+ "background_color": "#f8efe3",
  "theme_color": "#1b5f9c",
  "icons": [
   {
-   "src": "haus-192.png",
+   "src": "bogen-192.png",
    "sizes": "192x192",
    "type": "image/png"
   },
   {
-   "src": "haus-512.png",
+   "src": "bogen-512.png",
    "sizes": "512x512",
    "type": "image/png"
   },
   {
-   "src": "haus-maske-512.png",
+   "src": "bogen-maske-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
@@ -34,7 +34,7 @@
    "url": "./#neu",
    "icons": [
     {
-     "src": "haus-192.png",
+     "src": "bogen-192.png",
      "sizes": "192x192"
     }
    ]
@@ -44,7 +44,7 @@
    "url": "./#nacht",
    "icons": [
     {
-     "src": "haus-192.png",
+     "src": "bogen-192.png",
      "sizes": "192x192"
     }
    ]
@@ -54,7 +54,7 @@
    "url": "./#essen",
    "icons": [
     {
-     "src": "haus-192.png",
+     "src": "bogen-192.png",
      "sizes": "192x192"
     }
    ]
@@ -64,7 +64,7 @@
    "url": "./#einkauf",
    "icons": [
     {
-     "src": "haus-192.png",
+     "src": "bogen-192.png",
      "sizes": "192x192"
     }
    ]
