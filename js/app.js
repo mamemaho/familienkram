@@ -25,6 +25,7 @@ import * as Bu from './buch.js';
 import * as Ge from './geld.js';
 import * as Zu from './zuhause.js';
 import * as Fe from './feier.js';
+import * as Gl from './gastliste.js';
 import * as Au from './auswahl.js';
 import {fsClose} from './flows.js';
 import {lock as lockUp,unlock,findGiro,give,bundle,take,noteText,noteTake,shrink,ics,url64,base,ios,alone} from './sync.js';
@@ -192,6 +193,7 @@ const A={
  fees:k=>Fe.waehle('es',k),fede:k=>Fe.waehle('de',k),fespi:k=>Fe.waehle('sp',k),femotto:k=>Fe.motto(k),feeigen:k=>Fe.eigenForm(k),fegericht:k=>Fe.gericht(k),fetrotz:()=>Fe.trotzdem(),
  fekauf:()=>Fe.ueber.kauf()||toast('Such erst etwas aus'),fegkauf:k=>Fe.ueber.eins(k),fedkauf:()=>{const i=Fe.aktuell(),L=Fe.ueber.deko();if(!L.length)return toast('Such erst etwas aus');const ids=addShop(L,'rest'),alt=S.feier[i].dk;Fe.gekauft(i,'dk');toast(ids.length?`${ids.length===1?'Eine Sache steht':ids.length+' Sachen stehen'} auf der Einkaufsliste`:'Steht schon auf der Liste',ids.length?()=>{ids.forEach(x=>put('einkauf',x,null));patch('feier',i,{dk:alt||''})}:null)},
  femat:()=>{const ids=addShop(Fe.ueber.material(),'rest');toast(ids.length?`${ids.length===1?'Eine Sache steht':ids.length+' Sachen stehen'} auf der Einkaufsliste`:'Steht schon auf der Liste',ids.length?()=>ids.forEach(x=>put('einkauf',x,null)):null)},
+ fetext:i=>Fe.textForm(i),fetextweg:i=>{const u=Fe.textWeg(i);close();toast('Der Vorschlag gilt wieder',u)},gl:i=>Gl.form(i),glbild:()=>Gl.teile(toast),gltext:i=>shareText(Gl.text(i)),
  feinl:async i=>{const f={...S.feier[i],id:i},ok=await shareText(Fe.einladung(f),'','Einladung');if(ok!==false&&!f.t_einl)toast('Einladung ist abgehakt',Fe.haken(i,'einl'))},feplan:i=>shareText(Fe.planText({...S.feier[i],id:i})),
  zuhause:()=>{if($('sh').open)close();Zu.zuhause()},sachneu:x=>Zu.sachNeu(x),sache:i=>Zu.form(i),sachweg:i=>{const o=S.sache[i];put('sache',i,null);close();toast('Gelöscht',()=>put('sache',i,o))},wartneu:()=>Zu.wartNeu(),wartweg:i=>Zu.wartWeg(i),kontakt:i=>Zu.kontakt(i),kontweg:i=>{const o=S.kontakt[i];put('kontakt',i,null);close();toast('Gelöscht',()=>put('kontakt',i,o))},
  zwart:x=>{const o=S.sache[x.split('|')[0]],w=o?.w[+x.split('|')[1]];if(!w)return;const weg=Zu.gewartet(x),l=log(`${o.n}: ${w.n}`,'haus');toast('Erledigt',()=>{weg();put('log',l,null)})},zspaeter:x=>toast('Kommt in einer Woche wieder',Zu.spaeter(x)),zgok:i=>{const o=S.sache[i];patch('sache',i,{gok:Zu.gewaehr(o)});toast('Gut zu wissen',()=>put('sache',i,o))},
@@ -277,6 +279,7 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='vkuend')shareText($('kt').value.trim());
  if(kind==='sache'){if(!Zu.speichere(id,v))return;close();toast('Gespeichert')}
  if(kind==='feier'){if(!Fe.speichere(id,v))return;close();Fe.feier()}
+ if(kind==='einl'){Fe.textSpeichern(id,v);close();toast('Gespeichert')}
  if(kind==='gast'){Fe.gastSpeichern(id,v);close()}
  if(kind==='feeigen'){Fe.eigenes(id,v.e_t);close()}
  if(kind==='kontakt'){Zu.kontaktSpeichern(id,v);close()}

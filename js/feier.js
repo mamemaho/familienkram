@@ -21,7 +21,7 @@ const min=t=>+t.slice(0,2)*60+ +t.slice(3,5),uhr=m=>`${String(Math.floor(m/60)%2
 const zeit=t=>t.endsWith(':00')?String(+t.slice(0,2)):`${+t.slice(0,2)}:${t.slice(3)}`;
 // Anfang und Ende in Minuten. Ohne Ende gilt, was in dem Alter üblich ist, nach Mitternacht zählt weiter
 export function spanne(f){const a=min(f.von||'15:00');let b=f.bis?min(f.bis):a+({b:120,k:180,s:180,g:300})[gruppe(f)];if(b<=a)b+=1440;return[a,b]}
-const wannText=f=>isD(f.d)?`${nah(f.d,long)}${f.von?`, ${zeit(f.von)}${f.bis?` bis ${zeit(f.bis)}`:''} Uhr`:''}`:'Noch offen';
+export const wannText=f=>isD(f.d)?`${nah(f.d,long)}${f.von?`, ${zeit(f.von)}${f.bis?` bis ${zeit(f.bis)}`:''} Uhr`:''}`:'Noch offen';
 const inT=d=>{const n=diff(d,today());return n===0?'heute':n===1?'morgen':n>1?`in ${n} Tagen`:n===-1?'gestern':`vor ${-n} Tagen`};
 export const feiern=()=>all('feier').sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
 const kommend=()=>feiern().filter(f=>!f.d||f.d>=plus(today(),-3));
@@ -49,7 +49,7 @@ export function gast(t){let s=t.replace(/\s+/g,' ').trim(),e=0,k=0,m;if(!s)retur
 export const lies=t=>t.split(/\s*[,;\n]\s*/).map(gast).filter(Boolean).slice(0,40);
 export const gaeste=id=>all('gast').filter(g=>g.f===id).sort((a,b)=>(a.at||0)-(b.at||0));
 export function zahl(id){const o={e:0,k:0,ja:0,offen:0,nein:0,wer:0};for(const g of gaeste(id)){const n=g.e+g.k;if(g.s==='nein'){o.nein+=n;continue}o.e+=g.e;o.k+=g.k;if(g.s==='ja')o.ja+=n;else{o.offen+=n;o.wer++}}o.n=o.e+o.k;return o}
-const ek=(e,k)=>[e&&`${e} Erwachsene${e===1?'r':''}`,k&&pl(k,'Kind','Kinder')].filter(Boolean).join(', ');
+export const ek=(e,k)=>[e&&`${e} Erwachsene${e===1?'r':''}`,k&&pl(k,'Kind','Kinder')].filter(Boolean).join(', ');
 export const tippText=t=>{const L=lies(t);if(!L.length)return'Tippe Namen, durch Komma getrennt. Die App zählt mit.';const e=L.reduce((s,g)=>s+g.e,0),k=L.reduce((s,g)=>s+g.k,0);return`Macht ${e+k}: ${ek(e,k)}`};
 
 /* ---------- Essen nach Uhrzeit ---------- */
@@ -108,7 +108,11 @@ export function ablauf(f){const[a,b]=spanne(f),g=gruppe(f),o=[],E=essen(f),kl=g!
 
 /* ---------- Texte zum Verschicken ---------- */
 const rueck=f=>{const T=today(),d=plus(f.d,diff(f.d,T)>21?-10:-4);return d>T?d:''};
-export function einladung(f){const g=gruppe(f),r=isD(f.d)?rueck(f):'',W=named()?list(members()):'',z=f.a?`wird ${f.a}${g==='b'&&f.a===1?' Jahr alt':''}`:'hat Geburtstag',ich=members().includes(f.n);
+// Ein eigener Text bleibt, wie er ist. Ändern sich danach Tag, Zeit oder Ort, weist die App darauf hin
+const eck=f=>[f.d,f.von,f.bis,f.wo,f.ort].join('|');
+export const einladung=f=>f.einl||vorschlag(f);
+export const veraltet=f=>!!f.einl&&f.eink!==eck(f);
+function vorschlag(f){const g=gruppe(f),r=isD(f.d)?rueck(f):'',W=named()?list(members()):'',z=f.a?`wird ${f.a}${g==='b'&&f.a===1?' Jahr alt':''}`:'hat Geburtstag',ich=members().includes(f.n);
  return`${ich?`Hallo ihr Lieben,\n\nich werde ${f.a||'älter'} und möchte mit euch feiern:`:`Hallo ihr Lieben,\n\n${f.n} ${z} und das möchten wir mit euch feiern:`}\n\nWann: ${isD(f.d)?`${nah(f.d,long)}${f.von?`, ${zeit(f.von)}${f.bis?` bis ${zeit(f.bis)}`:''} Uhr`:''}`:'sagen wir noch'}\nWo: ${f.wo==='h'||!f.wo?`bei uns zu Hause${f.ort?`, ${f.ort}`:''}`:f.ort||'sagen wir noch'}${f.th&&f.th!=='bunt'&&f.th!=='schlicht'?`\nMotto: ${MOTTO[f.th].n}`:''}\n\nSagt uns bitte ${r?`bis zum ${nah(r,{day:'numeric',month:'long'})} `:''}Bescheid, ob ihr kommt und mit wie vielen. Gibt es Allergien oder etwas, das jemand nicht isst?${f.wo==='d'?'\nWir sind draußen, zieht euch passend an.':''}\n\nWir freuen uns auf euch!${W&&!ich?`\n${W}`:ich?`\n${f.n}`:''}`}
 export function planText(f){const z=zahl(f.id),G=gaeste(f.id).filter(g=>g.s!=='nein'),br=G.filter(g=>g.m),al=G.filter(g=>g.a),offen=tun(f).filter(x=>!x.ok&&x.k!=='dank'),A=ablauf(f).L;
  return[titel(f),wannText(f),`${f.wo?WO[f.wo]:''}${f.ort?`${f.wo?', ':''}${f.ort}`:''}`,`${pl(z.n,'Person','Personen')} (${ek(z.e,z.k)||'noch niemand'})${z.offen?`, ${z.offen} noch offen`:''}`,'',f.wo!=='w'&&'Essen:',...f.wo==='w'?[]:essen(f).map(k=>`- ${nam(k,GERICHT)}${eigen(k)?'':` (${mengeText(k,f)})`}`),br.length&&`\nBringen mit:\n${br.map(g=>`- ${g.n}: ${g.m}`).join('\n')}`,al.length&&`\nBitte beachten:\n${al.map(g=>`- ${g.n}: ${g.a}`).join('\n')}`,'\nAblauf:',...A.map(x=>`${uhr(x.m)} ${x.t}`),offen.length&&`\nNoch zu tun:\n${offen.map(x=>`- ${x.t}`).join('\n')}`].filter(x=>x!==false&&x!==0&&x!=null&&x!=='').join('\n')}
@@ -138,11 +142,11 @@ function planSeite(f){const T=today(),z=zahl(f.id),L=tun(f),jetzt=L.filter(x=>!x
 const STA={'':'offen',ja:'kommt',nein:'kommt nicht'};
 const stp=(g,k,l,z=l)=>`<span class="ste"><small>${z}</small><button type="button" data-a="fegz" data-id="${esc(g.id)}|${k}|-1" aria-label="${l} bei ${esc(g.n)} weniger"${g[k]?'':' disabled'}>−</button><b>${g[k]}</b><button type="button" data-a="fegz" data-id="${esc(g.id)}|${k}|1" aria-label="${l} bei ${esc(g.n)} mehr">+</button></span>`;
 function gastSeite(f){const G=gaeste(f.id),z=zahl(f.id),kk=gibtsMit({...f,a:f.a||4}),g=gruppe(f);
- return`<div class="card fezahl"><b>${z.n}</b><span><strong>${z.n===1?'Person':'Personen'}</strong><small>${ek(z.e,z.k)||'Noch niemand eingetragen'}</small></span>${z.n?`<div class="bal" role="img" aria-label="${z.ja} zugesagt, ${z.offen} offen"><i style="width:${z.ja/z.n*100}%;background:var(--ok)"></i></div><small class="fel">${z.ja} zugesagt${z.offen?`, ${z.offen} offen`:''}${z.nein?`, ${z.nein} abgesagt`:''}</small>`:''}</div>
+ return`<div class="card fezahl"><b>${z.n}</b><span><strong>${z.n===1?'Person':'Personen'}</strong><small>${ek(z.e,z.k)||'Noch niemand eingetragen'}</small></span>${z.n?`<div class="bal" role="img" aria-label="${z.ja} zugesagt, ${z.offen} offen"><i style="width:${z.ja/z.n*100}%;background:var(--ok)"></i></div><small class="fel">${z.ja} zugesagt${z.offen?`, ${z.offen} offen`:''}${z.nein?`, ${z.nein} abgesagt`:''}</small>`:''}${G.some(x=>!x.wir)?X('gl',"Gästeliste teilen",f.id,'dk full'):''}</div>
  <form id="gf" class="gform"><input id="gneu" maxlength="400" autocomplete="off" aria-label="Gäste eintragen" placeholder="Oma und Opa, Lisa + 2 Kinder" value="${esc(P.neu)}"><button class="btn go sq" aria-label="Hinzufügen">${icon('plus')}</button></form><p class="soft" id="gz" aria-live="polite">${esc(tippText(P.neu))}</p>
  ${G.length?`<ul class="rows">${G.map(x=>`<li class="gst${x.s==='nein'?' nein':''}"><button type="button" class="main" data-a="feg" data-id="${esc(x.id)}"><b>${esc(x.n)}</b>${x.a||x.m?`<small>${esc([x.a&&`Achtung: ${x.a}`,x.m&&`bringt ${x.m} mit`].filter(Boolean).join(' · '))}</small>`:''}</button><button type="button" class="sta s${x.s||'o'}" data-a="fegs" data-id="${esc(x.id)}" aria-label="${esc(x.n)}: ${STA[x.s||'']}, ändern">${STA[x.s||'']}</button>${stp(x,'e','Erwachsene','Erw.')}${stp(x,'k','Kinder')}</li>`).join('')}</ul><p class="soft" style="margin-top:8px">Auf „offen“ tippen, sobald jemand zu- oder absagt. Auf den Namen tippen für Allergien und was mitgebracht wird.</p>`:''}
  ${g!=='g'&&f.a>=2&&kk>f.a+2?`<div class="card peach"><p style="margin:0">Eine alte Faustregel: ungefähr so viele Kinder, wie Kerzen auf dem Kuchen stehen. Mit ${kk} Gastkindern hilft eine Person mehr.</p></div>`:''}
- <h3 class="koh">Einladung</h3><div class="card"><p class="fein">${esc(einladung(f))}</p><div class="bar">${X('feinl','Verschicken',f.id,'dk')}</div></div>`}
+ <h3 class="koh">Einladung</h3><div class="card"><p class="fein">${esc(einladung(f))}</p>${veraltet(f)?'<p class="late" style="margin:12px 0 0">Tag, Uhrzeit oder Ort haben sich geändert. Bitte prüfen, ob der Text noch stimmt.</p>':''}<div class="bar">${X('feinl','Verschicken',f.id,'dk')}${X('fetext','Text ändern',f.id,'wh')}</div></div>`}
 const chipP=(a,k,n)=>`<button type="button" class="btn" data-a="${a}" data-id="${esc(k)}">${icon('plus')}${esc(n)}</button>`;
 const zeileW=(a,k,n,s,m='')=>`<li class="row" style="grid-template-columns:minmax(0,1fr) auto">${m?`<button type="button" class="main" data-a="${m}" data-id="${esc(k)}">`:'<div class="main">'}<b>${esc(n)}</b>${s?`<small>${esc(s)}</small>`:''}${m?'</button>':'</div>'}<button type="button" class="more" data-a="${a}" data-id="${esc(k)}" aria-label="${esc(n)} streichen">${icon('x')}</button></li>`;
 function essenSeite(f){const E=essen(f),z=zahl(f.id),M=mahlzeiten(f),br=gaeste(f.id).filter(g=>g.m&&g.s!=='nein'),al=gaeste(f.id).filter(g=>g.a&&g.s!=='nein'),alle=Object.keys(GERICHT).filter(k=>!E.includes(k)&&passt(GERICHT[k],f)),ei=E.filter(eigen);
@@ -204,6 +208,9 @@ export const listeZeigen=()=>{P.id='';feier()};
 export const tab=t=>{P.tab=TABS.some(x=>x[0]===t)?t:'plan';seite();$('fs').scrollTop=0};
 export const tippe=t=>{P.neu=t;const e=$('gz');if(e)e.textContent=tippText(t)};
 export function gastNeu(t){const L=lies(t),T=Date.now(),ids=L.map((g,i)=>{const id='p'+nid();put('gast',id,{f:P.id,...g,s:'',m:'',a:'',at:T+i});return id});P.neu='';return{L,weg:()=>ids.forEach(i=>put('gast',i,null))}}
+export function textForm(id){const f={...S.feier[id],id};show('einl',id,`${hd('Einladung')}<label>Text<textarea id="i_t" maxlength="3000" rows="14">${esc(einladung(f))}</textarea></label><div class="bar"><button class="btn go">Speichern</button>${f.einl?X('fetextweg','Zurück zum Vorschlag',id):''}</div>${f.einl?'':'<p class="soft">Solange du nichts änderst, passt die App Tag, Uhrzeit und Ort von selbst an. Danach gilt dein Text.</p>'}`)}
+export function textSpeichern(id,v){const f=S.feier[id];if(!f)return;const t=v.i_t.replace(/\r/g,'').trim();patch('feier',id,!t||t===vorschlag({...f,id}).trim()?{einl:'',eink:''}:{einl:t,eink:eck(f)})}
+export const textWeg=id=>{const{einl='',eink=''}=S.feier[id]||{};patch('feier',id,{einl:'',eink:''});return()=>patch('feier',id,{einl,eink})};
 export const gastStatus=id=>{const g=S.gast[id];if(g)patch('gast',id,{s:{'':'ja',ja:'nein',nein:''}[g.s||'']})};
 export const gastZahl=x=>{const[i,k,n]=x.split('|'),g=S.gast[i];if(g&&/^[ek]$/.test(k))patch('gast',i,{[k]:clamp(g[k]+ +n,0,60)})};
 const LI={es:essen,de:deko,sp:spiele};
