@@ -57,7 +57,7 @@ export const tippText=t=>{const L=lies(t);if(!L.length)return'Tippe Namen, durch
 export function mahlzeiten(f){const[a,b]=spanne(f),o=[],in_=(x,y)=>Math.min(b,y)-Math.max(a,x);
  if(a>=420&&a<=630&&in_(420,750)>=60)o.push(['br',a+30]);
  if(in_(690,840)>=60&&(!o.length||a<=570&&b>=900))o.push(['mi',Math.max(a+30,o.length?780:735)]);
- if(in_(870,1020)>=60||a>=840&&a<=960&&in_(840,1050)>=45)o.push(['ka',Math.max(a+30,o.length?915:900)]);
+ if(in_(870,1020)>=60||a>=840&&a<=960&&in_(840,1050)>=45)o.push(['ka',Math.max(a,Math.min(b-20,Math.max(a+30,o.length?915:900)))]);
  if(b>=1080&&(a>=990||b>=1095||b-a>=180)&&in_(1035,1320)>=45)o.push(['ab',a>=1200?a+20:clamp(b-90,Math.max(1050,a+30),Math.max(1110,a+45))]);
  if(!o.length||b-a>=300)o.push(['sn',o.length?Math.min(b-60,o.at(-1)[1]+120):Math.floor(Math.min(a+30,(a+b)/2)/5)*5]);
  return o}

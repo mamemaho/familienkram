@@ -17,6 +17,7 @@ import {seite as schrank,kachelSchrank} from './schrank.js';
 import {karten as geldKarten,termine as geldTermine,kachelGeld} from './geld.js';
 import {karten as hausKarten,termine as hausTermine,kachelZuhause} from './zuhause.js';
 import {kachelBuch} from './buch.js';
+import {karte as uebergabeKarte} from './uebergabe.js';
 import {karten as feierKarten,stand as feierStand,geplant,kachelFeier} from './feier.js';
 import {heuteKarte,einkaufKarte,kachelBild,jetzt} from './essen.js';
 import {BILD} from './bilder.js';
@@ -155,7 +156,7 @@ function planen(){const E=entries(),open=E.filter(e=>e.k==='i'&&near(e)).length;
 function kalender(E){const T=today(),d0=D(T);d0.setDate(1);d0.setMonth(d0.getMonth()+st.cal);const m=iso(d0),a=monday(m),sel=st.sel||T;let o=`<div class="sp" style="margin-bottom:10px"><h2 style="margin:0">${d0.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</h2><span style="display:flex"><button class="ib" data-a="cal" data-id="-1" aria-label="Voriger Monat">${icon('left')}</button><button class="ib" data-a="cal" data-id="1" aria-label="Nächster Monat">${icon('right')}</button></span></div><div class="week">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')}`;
  for(let i=0;i<42;i++){const d=plus(a,i),out=d.slice(0,7)!==m.slice(0,7);if(i>=35&&i%7===0&&out)break;const x=E.filter(e=>e.date===d);o+=`<button class="day ${out?'out ':''}${holi(d,land())?'hol ':''}${d===T?'now ':''}${d===sel?'sel':''}" data-a="day" data-id="${d}" aria-label="${fmt(d)}${holi(d,land())?', '+holi(d,land()):''}, ${pl(x.length,'Eintrag','Einträge')}">${+d.slice(8)}<span class="dots">${x.slice(0,3).map(e=>`<i style="background:var(--${e.cat})"></i>`).join('')}</span></button>`}
  const l=E.filter(e=>e.date===sel);
- return o+`</div><h2>${fmt(sel,long)}</h2>${holi(sel,land())?`<p>${holi(sel,land())}</p>`:''}${l.length?rows(l,true):'<p class="soft">Nichts eingetragen.</p>'}<div class="bar">${btn('addon','An diesem Tag eintragen',sel,'go')}${btn('calform','In den Handykalender')}${btn('icsform','Müll- oder Kita-Kalender einlesen')}</div>`}
+ return o+`</div><h2>${fmt(sel,long)}</h2>${holi(sel,land())?`<p>${holi(sel,land())}</p>`:''}${l.length?rows(l,true):'<p class="soft">Nichts eingetragen.</p>'}${uebergabeKarte()}<div class="bar">${btn('addon','An diesem Tag eintragen',sel,'go')}${btn('calform','In den Handykalender')}${btn('icsform','Müll- oder Kita-Kalender einlesen')}</div>`}
 function aufgaben(E){const T=today(),f=i=>(st.cat==='alle'||i.cat===st.cat)&&(!st.who||i.who===st.who||(st.who==='?'&&!i.who))&&(!st.q||(i.title+' '+(i.note||'')).toLowerCase().includes(st.q.toLowerCase())),L=E.filter(e=>e.k==='i'&&f(e)&&near(e));
  let o=`<input id="q" type="search" placeholder="Suchen" aria-label="Aufgaben durchsuchen" value="${esc(st.q)}"><div class="chips" data-keep="cat">${[['alle','Alle'],...Object.entries(CAT).map(([k,c])=>[k,c.k||c.n])].map(([k,n])=>`<button class="${st.cat===k?'on':''}" data-a="cat" data-id="${k}">${n}</button>`).join('')}</div>`;
  if(named())o+=`<div class="chips" style="padding-top:0" data-keep="who">${[['','Alle'],...members().map(m=>[m,m]),['?','Noch niemand']].map(([k,n])=>`<button class="${st.who===k?'on':''}" data-a="who" data-id="${esc(k)}">${k&&k!=='?'?av(k):''}${esc(n)}</button>`).join('')}</div>`;
