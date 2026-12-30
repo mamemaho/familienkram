@@ -30,6 +30,7 @@ import * as Nm from './namen.js';
 import * as Au from './auswahl.js';
 import * as Ue from './uebergabe.js';
 import * as Di from './dienst.js';
+import * as Ml from './leiter.js';
 import * as Bi from './bildkal.js';
 import * as Mg from './morgen.js';
 import {fsClose} from './flows.js';
@@ -48,7 +49,7 @@ function render(){raf=0;Kr.umzug();const a=document.activeElement,id=a?.id&&$('v
  pics($('view'));try{const n=V.entries().filter(e=>e.k==='i'&&e.date&&e.date<=today()&&(!named()||!e.who||e.who===me()||e.who==='beide')).length;if(navigator.setAppBadge&&globalThis.Notification?.permission==='granted')n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch{}}
 const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{render();if(N.an()&&$('fs').open)N.zeichne();if(Fl.F?.n==='denk')Fl.denk();seiteNeu()})};
 // Offene Vollbildseiten zeichnen sich nach jeder Änderung neu
-function seiteNeu(){if(!$('fs').open)return;const p=document.querySelector('#fsb [data-plan]')?.dataset.plan;if(!p)return;if(/^(startklar|job)$/.test(p))return Sr.neu();if(document.activeElement?.dataset?.nz)return;({haushalt:Hh.haushalt,naechte:Nn.naechte,helfer:Nn.helfer,tagebuch:Bu.tagebuch,geld:Ge.geld,zuhause:Zu.zuhause,auswahl:Au.seite,feier:Fe.feier,dienst:()=>Di.seite()})[p]?.()}
+function seiteNeu(){if(!$('fs').open)return;const p=document.querySelector('#fsb [data-plan]')?.dataset.plan;if(!p)return;if(/^(startklar|job)$/.test(p))return Sr.neu();if(document.activeElement?.dataset?.nz)return;({haushalt:Hh.haushalt,naechte:Nn.naechte,helfer:Nn.helfer,tagebuch:Bu.tagebuch,geld:Ge.geld,zuhause:Zu.zuhause,auswahl:Au.seite,feier:Fe.feier,dienst:()=>Di.seite(),leiter:()=>Ml.seite()})[p]?.()}
 const go=(f)=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const v=document.startViewTransition(()=>{f();render()});for(const p of[v.ready,v.finished])p?.catch(()=>{})}else{f();render()}};
 
 /* ---------- Erledigen ---------- */
@@ -196,6 +197,10 @@ const A={
  geld:()=>{if($('sh').open)close();Ge.geld()},gmonat:m=>Ge.monatWahl(m),postneu:x=>Ge.neu(x),posten:i=>Ge.form(i),gdatum:x=>{const[f,d]=x.split('|');$(f).value=d},postweg:i=>{const o=S.posten[i];put('posten',i,null);close();toast('Gelöscht',()=>put('posten',i,o))},
  vkuend:i=>Ge.kuendigen(i),vcopy:()=>copy($('kt').value),vgek:x=>{const[i,d]=x.split('|'),o=S.posten[i];Ge.gekuendigt(i,d);close();toast(isD(d)?`Gekündigt zum ${fmt(d,dm)}`:'Als gekündigt markiert',()=>put('posten',i,o))},vdoch:i=>{Ge.dochNicht(i);close();toast('Läuft wieder')},vbleibt:i=>{const o=S.posten[i];Ge.bleibt(i);toast('Bleibt. Vor der nächsten Frist meldet sich die App wieder.',()=>put('posten',i,o))},
  // Zuhause und Auto
+ // Milchleiter
+ milchleiter:()=>{if($('sh').open)close();if(!Ml.seite(true))A.kid()},mlkind:i=>Ml.waehle(i),mlform:w=>Ml.setzeForm(w),mlstart:()=>{if(!Ml.beginne())toast('Erst die Zustimmung der Praxis abhaken')},mlfrage:w=>toast(Ml.frage(w)?'Steht auf der Liste für die Praxis':'Steht schon auf der Liste'),
+ mlstufe:n=>Ml.stufe(+n),mlprobe:i=>Ml.probe(i),mlda:i=>Ml.daWar(i),mlgut:i=>{const u=Ml.gut(i);buzz();Ml.neu();toast('Gut vertragen',u)},mlweg:i=>{const u=Ml.loesche(i);close();Ml.neu();toast('Gelöscht',u)},mlhoch:()=>{const u=Ml.hoch();buzz();Ml.seite(true);toast('Eingetragen',u)},mlneu:()=>Ml.nochmalFrage(),mlweiter:()=>Ml.weiter(),mlanp:()=>Ml.anpassen(),mlende:()=>{const u=Ml.ende();close();Ml.neu();toast('Milchleiter gelöscht',u)},
+ mlerin:()=>{const r=Ml.erinnere();toast(`Erinnerung am ${fmt(r.d,dm)}`,r.weg)},mlpraxis:()=>Ml.berichtBlatt(),mlteil:()=>shareText(Ml.bericht()),
  dienst:()=>{if($('sh').open)close();Di.oeffne()},dw:d=>{const u=Di.tippe(d);buzz();if(u)toast('Geändert',u)},dwst:w=>Di.stift(w),dwart:a=>Di.weise(a),dwmon:n=>Di.monat(n),dwp:p=>Di.person(p),dwleer:()=>{const u=Di.leeren();if(u)toast('Monat geleert',u)},dwaus:()=>Di.ausgabe(),dwpdf:()=>Di.teile('pdf',toast),dwbild:()=>Di.teile('bild',toast),dwtext:()=>shareText(Di.text()),
  feier:()=>{if($('sh').open)close();Fe.oeffne()},feierauf:i=>{if($('sh').open)close();Fe.oeffne(i)},feliste:()=>Fe.listeZeigen(),feierneu:x=>Fe.neu(x),feform:i=>Fe.form(i),fetab:t=>Fe.tab(t),fedatum:d=>{$('f_d').value=d;Fe.sync()},
  feweg:i=>{const u=Fe.loesche(i);close();Fe.feier();toast('Gelöscht',u)},fewieder:i=>{Fe.wieder(i);toast('Gäste übernommen. Tag und Uhrzeit bitte prüfen.')},feck:k=>{const f=document.querySelector('#fsb [data-ft]')&&Fe.aktuell();if(f){Fe.haken(f,k);buzz()}},fedone:x=>{const[i,k]=x.split('|');toast('Erledigt',Fe.haken(i,k))},
@@ -278,6 +283,9 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=fv(),s=Fo
  if(kind==='erez'){const i=Es.speichere(v,id),auf=$('fs').open;if(!i)return;close();if(auf&&Es.offenIst('rezept')&&Es.aktuell().id===id)Es.neu();else Es.rezept(i);toast(id?'Gespeichert':'Gemerkt')}
  if(kind==='eshop'){const r=Es.aufListe(),fi=Fo.sheet?.feier;close();if(fi)Fe.gekauft(fi,'ek');Es.neu();toast(`${r.n===1?'Eine Sache steht':r.n+' Sachen stehen'} auf der Einkaufsliste`,()=>A.gosub('einkauf:liste'),'Ansehen')}
  if(kind==='efill'){const r=Es.fuelle();close();Es.neu();toast(`${r.n===1?'Ein Vorschlag':r.n+' Vorschläge'} eingetragen`,r.weg)}
+ if(kind==='bissen'){const r=Ml.speichere(id,v);close();Ml.neu();if(r.f)$('fs').scrollTop=0;return toast(r.f==='stop'?'Milchleiter angehalten. Bitte die Praxis anrufen.':r.f==='zurueck'?`Stufe ${r.s} macht Pause`:r.w?'Gespeichert':'Gespeichert. Trag später ein, wie es war.',r.zurueck)}
+ if(kind==='mlweiter'||kind==='mlneu'){const u=kind==='mlneu'?Ml.nochmal():Ml.weiterMit(v);close();Ml.seite(true);return toast('Weiter geht es',u)}
+ if(kind==='mlanp'){const u=Ml.anpassenSpeichern(v);close();Ml.neu();return toast('Gespeichert',u)}
  if(kind==='kost'){Bk.speichere(id,v);close();Bk.logNeu();if(v.ko_r==='nein')return toast('Gerichte damit schlägt der Plan nicht mehr vor');toast('Gespeichert')}
  if(kind==='frost'){const i=Bk.frostSpeichere(id,v);if(!i)return;close();Bk.fachNeu();toast(id?'Gespeichert':'Liegt im Gefrierfach',id||Bk.fachOffen()?null:()=>A.gefrierfach(),'Ansehen')}
  if(kind==='frei'){const n=id||nid(),o=S.frei[n];put('frei',n,{w:v.fw,d:isD(v.fd)?v.fd:today(),m:+v.fm_m||60,t:v.ft.trim()});close();toast('Schön. Das zählt.',()=>put('frei',n,o||null))}
@@ -329,7 +337,7 @@ document.addEventListener('paste',e=>{if(e.target.id!=='neu')return;const t=e.cl
 store.rules(Object.keys(CAT),OCC,Object.keys(REP));
 // Erst angleichen, dann zeichnen. Mehrere Änderungen auf einmal lösen das nur einmal aus
 let gleich=0;listen(c=>{draw();Mg.merke();if(!gleich&&(!c||/^(kinder|feste|feier|items)$/.test(c))){gleich=1;queueMicrotask(()=>{gleich=0;Nm.angleichen()})}},k=>{$('msg').hidden=false;$('msg').textContent=k==='blocked'?'Bitte schließ andere Fenster dieser App.':'Speichern hat nicht geklappt. Bitte App neu öffnen.'});
-const jump={'#heute':()=>{close();fsClose();A.tab('heute')},'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht(),'#zehn':()=>A.zehn(),'#haushalt':()=>A.haushalt(),'#geld':()=>A.geld(),'#tagebuch':()=>A.tagebuch(),'#feier':()=>A.feier(),'#dienst':()=>A.dienst()};
+const jump={'#heute':()=>{close();fsClose();A.tab('heute')},'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht(),'#zehn':()=>A.zehn(),'#haushalt':()=>A.haushalt(),'#geld':()=>A.geld(),'#tagebuch':()=>A.tagebuch(),'#feier':()=>A.feier(),'#dienst':()=>A.dienst(),'#milchleiter':()=>A.milchleiter()};
 // Nachts auf Wunsch gleich dunkel. Wer die App nur kurz verlässt, behält, was offen war.
 const vonSelbst=()=>dev().nacht&&N.stunde()&&N.klein().length&&!$('sh').open&&!$('fs').open&&N.nacht();let weg=0;
 nav();
