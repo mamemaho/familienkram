@@ -13,19 +13,25 @@ const local=k=>k==='conf/device';
 const FM=k=>k.startsWith('kinder/')||k.startsWith('feier/')||k==='conf/main', same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function fields(a,b){const o={...a},fu={...a.fu};for(const f of new Set([...Object.keys(a),...Object.keys(b)])){if(f==='u'||f==='fu')continue;const x=a.fu?.[f]??(f in a?a.u:0),y=b.fu?.[f]??(f in b?b.u:0);if(y>x){if(f in b)o[f]=b[f];else delete o[f];fu[f]=y}else if(x)fu[f]=x}o.fu=fu;o.u=Math.max(a.u,b.u);return o}
 
-function open(){return dbp??=new Promise((ok,no)=>{const q=indexedDB.open('familienkram',2);
+// iOS trennt die Verbindung zum Speicher gelegentlich, etwa nach einem Update. Dann wird sie neu aufgebaut, statt aufzugeben
+let gesperrt=false;export const zu=()=>gesperrt;
+function open(){return dbp??=new Promise((ok,no)=>{setTimeout(()=>no(new DOMException('Keine Antwort','TimeoutError')),6000);const q=indexedDB.open('familienkram',2);
  q.onupgradeneeded=()=>{const d=q.result;for(const s of['docs','photos','snap'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s)};
- q.onblocked=()=>onfail('blocked');q.onsuccess=()=>{q.result.onversionchange=()=>q.result.close();ok(q.result)};q.onerror=()=>no(q.error)})}
-const tx=(s,m,f)=>open().then(d=>new Promise((ok,no)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error||new Error('abgebrochen'))}));
+ q.onblocked=()=>onfail('blocked');q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();dbp=null};d.onclose=()=>{dbp=null};ok(d)};q.onerror=()=>no(q.error)})}
+const einmal=(s,m,f)=>open().then(d=>new Promise((ok,no)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error||new Error('abgebrochen'))}));
+
+const FEST=/Quota|DataError|DataCloneError|ConstraintError/;
+const tx=async(s,m,f)=>{for(let i=0;;i++)try{return await einmal(s,m,f)}catch(e){if(i>3||FEST.test(e?.name))throw e;const alt=dbp;dbp=null;alt?.then(d=>d.close()).catch(()=>{});await new Promise(r=>setTimeout(r,120*2**i))}};
 
 function index(k,d){const i=k.indexOf('/'),c=k.slice(0,i),id=k.slice(i+1);if(!S[c])return;if(d&&!d.x)S[c][id]=d;else delete S[c][id]}
-export async function load(){
- const[k,v]=await Promise.all([tx('docs','readonly',s=>s.getAllKeys()),tx('docs','readonly',s=>s.getAll())]);
+export async function load(){let k,v;
+ try{[k,v]=await Promise.all([tx('docs','readonly',s=>s.getAllKeys()),tx('docs','readonly',s=>s.getAll())])}catch(e){gesperrt=true;throw e}
  k.forEach((x,i)=>{RAW[x]=v[i];index(x,v[i])});
  // Übernahme aus der ersten Version: gerätebezogene Angaben wandern in conf/device
  const m=S.conf.main;if(m&&(m.exp||m.bk)&&!S.conf.device){const{exp,bk,...r}=m;put('conf','device',{exp:exp||{},bk:bk||''});put('conf','main',r)}
- await snapshot();return k.length}
-const write=(k,d)=>{chain=chain.then(()=>tx('docs','readwrite',s=>d?s.put(d,k):s.delete(k))).catch(()=>onfail('write'));return chain};
+ if(!k.length)zurueckgeholt=await ausKopie();
+ await snapshot();kopie();return k.length}
+const write=(k,d)=>{if(gesperrt)return chain;kt||=setTimeout(kopie,4000);chain=chain.then(()=>tx('docs','readwrite',s=>d?s.put(d,k):s.delete(k))).catch(()=>onfail('write'));return chain};
 export const settled=()=>chain;
 export function put(c,id,d,u){const k=c+'/'+id;let n;if(d){n=JSON.parse(JSON.stringify(d));delete n.id;delete n.x;n.u=u||Date.now();if(FM(k)){const p=RAW[k]&&!RAW[k].x?RAW[k]:{};n.fu={...p.fu};for(const f of new Set([...Object.keys(n),...Object.keys(p)]))if(f!=='u'&&f!=='fu'&&!same(n[f],p[f]))n.fu[f]=n.u}}else n=RAW[k]?{x:1,u:u||Date.now()}:null;
  if(n)RAW[k]=n;else delete RAW[k];index(k,n);if(c!=='conf')mark(1);onchange(c);return write(k,n)}
@@ -42,6 +48,17 @@ export const photoDel=id=>tx('photos','readwrite',s=>s.delete(id));
 const urls={};
 export async function photoUrl(id){if(urls[id])return urls[id];const b=await photoGet(id).catch(()=>null);return b?urls[id]=URL.createObjectURL(b):''}
 
+/* Zweitkopie in einem anderen Speicher des Geräts. Ist die Datenbank leer, holt die App sich daraus alles zurück */
+const KOPIE='sicher-1';let kt=0;export let zurueckgeholt=0;
+export const zahl=()=>Object.entries(RAW).filter(([k,d])=>!d.x&&!local(k)).length;
+export async function kopie(){clearTimeout(kt);kt=0;const n=zahl();if(gesperrt||!n)return;try{localStorage.fk_da='1'}catch{}if(!('caches'in self))return;
+ try{const c=await caches.open(KOPIE),a=await c.match('kopie'),m=+a?.headers.get('x-n')||0;if(a&&n<m/2)await c.put('davor',a);await c.put('kopie',new Response(JSON.stringify(RAW),{headers:{'x-n':String(n),'x-at':String(Date.now())}}))}catch{}}
+export const kopieJetzt=()=>{if(kt)kopie()};
+async function ausKopie(){try{const r=await(await caches.open(KOPIE)).match('kopie');if(!r)return 0;let n=0;for(const[k,d]of Object.entries(await r.json())){if(!d||typeof d!=='object')continue;RAW[k]=d;index(k,d);write(k,d);if(!d.x&&!local(k))n++}await settled();return n}catch{return 0}}
+// Was auf dem Gerät noch zu finden ist, nur lesend
+export async function spuren(){const o={n:zahl(),snaps:await snaps(),davor:0,plan:null,merker:false};try{o.merker=!!(localStorage.fk_da||localStorage.fk_dirty)}catch{}
+ try{const d=await(await caches.open(KOPIE)).match('davor');o.davor=+d?.headers.get('x-n')||0}catch{}try{if(await caches.has('plan-1'))o.plan=await(await(await caches.open('plan-1')).match('plan'))?.json()||null}catch{}return o}
+
 /* Zwischenstände: einmal am Tag und vor jedem Eingriff, die letzten zehn bleiben */
 export async function snapshot(tag=''){const key=today()+(tag?' '+new Date().toTimeString().slice(0,5)+' '+tag:'');
  try{const keys=await tx('snap','readonly',s=>s.getAllKeys());if(keys.includes(key))return;if(!Object.keys(RAW).length)return;
@@ -55,7 +72,7 @@ export function dump(days=0){const o={},min=days?Date.now()-days*864e5:0,T=today
 const str=(o,l)=>l.forEach(k=>o[k]=o[k]==null?'':String(o[k]).slice(0,4000)),dt=(o,l)=>l.forEach(k=>{if(!isD(o[k]))o[k]=''}),lines=(a,n,m)=>(Array.isArray(a)?a:[]).filter(x=>x!=null&&typeof x!=='object').map(x=>String(x).slice(0,m)).slice(0,n);
 let CATS=[],OCCS=[],REPS=[];export const rules=(a,b,c)=>{CATS=a;OCCS=b;REPS=c};
 export function clean(c,id,x){if(!COLS.includes(c)||!/^[\w:.\- äöüÄÖÜß]{1,90}$/.test(id)||!x||typeof x!=='object'||Array.isArray(x))return null;const o={...x};if(o.x)return{x:1,u:+o.u||1};
- if(c==='items'){if(!CATS.includes(o.cat))return null;str(o,['title','note','who','time','repeat','ref','payer','by','kid']);if(!/^(kv|beihilfe|beide|job|steuer|nein)?$/.test(o.payer))o.payer='';dt(o,['date','doneAt','last']);if(!REPS.includes(o.repeat))o.repeat='';if(!/^\d\d:\d\d$/.test(o.time))o.time='';o.amount=+o.amount||0;o.supply=+o.supply||0;o.step=+o.step||0;o.done=!!o.done;o.pics=(Array.isArray(o.pics)?o.pics:[]).map(String).filter(p=>/^\w+$/.test(p));if(o.giro&&typeof o.giro==='object')o.giro=Object.fromEntries(['name','iban','ref'].map(k=>[k,String(o.giro[k]??'').slice(0,140)]));else delete o.giro;if(o.cal)o.cal=1;else delete o.cal;if(+o.dur>0&&+o.dur<=600)o.dur=+o.dur;else delete o.dur;if(typeof o.ak==='string'&&o.ak)o.ak=o.ak.slice(0,240);else delete o.ak;if(o.akn)o.akn=1;else delete o.akn}
+ if(c==='items'){if(!CATS.includes(o.cat))o.cat='amt';str(o,['title','note','who','time','repeat','ref','payer','by','kid']);if(!/^(kv|beihilfe|beide|job|steuer|nein)?$/.test(o.payer))o.payer='';dt(o,['date','doneAt','last']);if(!REPS.includes(o.repeat))o.repeat='';if(!/^\d\d:\d\d$/.test(o.time))o.time='';o.amount=+o.amount||0;o.supply=+o.supply||0;o.step=+o.step||0;o.done=!!o.done;o.pics=(Array.isArray(o.pics)?o.pics:[]).map(String).filter(p=>/^\w+$/.test(p));if(o.giro&&typeof o.giro==='object')o.giro=Object.fromEntries(['name','iban','ref'].map(k=>[k,String(o.giro[k]??'').slice(0,140)]));else delete o.giro;if(o.cal)o.cal=1;else delete o.cal;if(+o.dur>0&&+o.dur<=600)o.dur=+o.dur;else delete o.dur;if(typeof o.ak==='string'&&o.ak)o.ak=o.ak.slice(0,240);else delete o.ak;if(o.akn)o.akn=1;else delete o.akn}
  if(c==='feste'){if(!OCCS.includes(o.occ))return null;str(o,['name','rel','likes','cycle']);dt(o,['date']);o.step=+o.step||0;o.budget=+o.budget||'';for(const k of['ideas','given'])o[k]=(Array.isArray(o[k])?o[k]:[]).filter(i=>i&&i.t)}
  if(c==='kinder'){if(!isD(o.birth))return null;str(o,['name']);o.ez=(Array.isArray(o.ez)?o.ez:[]).filter(e=>e&&isD(e.start)&&(!e.end||isD(e.end)))}
  if(c==='einkauf'){str(o,['t','q','g']);if(!o.t)return null;o.at=+o.at||0;o.done=!!o.done}
@@ -100,5 +117,5 @@ export async function merge(docs,revive){await snapshot(revive?'vor dem Einspiel
   if(o.x){d++;RAW[k]=o;index(k,o);write(k,o)}else{n++;RAW[k]=o;index(k,o);write(k,o)}}mark(1);onchange();await settled();return{n,d}}
 // Sicherungen der ersten Version: {items:{…},feste:{…}}
 export const old2docs=j=>{const o={};for(const c of['items','feste','kinder','einkauf','conf'])for(const[id,x]of Object.entries(j[c]||{}))o[c+'/'+id]={...x,u:1};return o};
-export async function wipe(){for(const k of Object.keys(RAW)){delete RAW[k]}for(const c of COLS)S[c]={};await tx('docs','readwrite',s=>s.clear());await tx('photos','readwrite',s=>s.clear());await tx('snap','readwrite',s=>s.clear());onchange()}
+export async function wipe(){for(const k of Object.keys(RAW)){delete RAW[k]}for(const c of COLS)S[c]={};await tx('docs','readwrite',s=>s.clear());await tx('photos','readwrite',s=>s.clear());await tx('snap','readwrite',s=>s.clear());clearTimeout(kt);kt=0;try{await caches.delete(KOPIE);localStorage.removeItem('fk_da')}catch{}mark(0);onchange()}
 export const purge=()=>{const min=Date.now()-200*864e5,alt=plus(today(),-200);for(const[k,d]of Object.entries(RAW))if((d.x&&d.u<min)||(k.startsWith('essen/')&&k.slice(6,16)<alt)||(/^nacht\/\d/.test(k)&&k.slice(6)<alt)||(k.startsWith('tag/')&&(d.t||d.u)<Date.now()-21*864e5)){delete RAW[k];index(k,null);write(k,null)}};
