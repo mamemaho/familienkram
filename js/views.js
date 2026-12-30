@@ -19,6 +19,7 @@ import {karten as hausKarten,termine as hausTermine,kachelZuhause} from './zuhau
 import {kachelBuch} from './buch.js';
 import {stand as dienstStand,kachelDienst} from './dienst.js';
 import {karte as uebergabeKarte} from './uebergabe.js';
+import {karte as morgenKarte} from './morgen.js';
 import {karten as feierKarten,stand as feierStand,geplant,kachelFeier} from './feier.js';
 import {heuteKarte,einkaufKarte,kachelBild,jetzt} from './essen.js';
 import {BILD} from './bilder.js';
@@ -110,7 +111,7 @@ function firsts(){if(!conf().setup||dev().first)return'';const k=kids()[0],o=nam
  if(n===L.length)return'';
  return`<div class="sp"><h2>Erste Schritte</h2><button class="link" data-a="firstoff">Ausblenden</button></div><div class="bal" style="margin:0 0 12px"><i style="width:${Math.max(4,n/L.length*100)}%;background:var(--ok)"></i></div><ul class="rows">${L.filter(x=>!x[4]).map(([a,id,t,s])=>`<li class="row" style="grid-template-columns:minmax(0,1fr) auto"><button class="main" data-a="${a}" data-id="${id}"><b>${t}</b><small>${s}</small></button><span class="soft">${icon('right','chev')}</span></li>`).join('')}</ul>`}
 // Hinweise für den Anfang: installieren und einrichten
-function anfang(){let o='';const phone=/iPhone|iPad|Android/.test(navigator.userAgent),alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+function anfang(){let o=morgenKarte();const phone=/iPhone|iPad|Android/.test(navigator.userAgent),alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
  if(phone&&!alone)o+=`<div class="card tint" style="margin-top:16px"><h3>Zuerst installieren</h3><p>${/Android/.test(navigator.userAgent)?'Im Browsermenü „App installieren“ wählen.':'In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.'} Trag erst danach etwas ein, Browser und App haben getrennte Speicher.</p></div>`;
  if(!conf().setup)o+=`<div class="card rose" style="margin-top:16px"><h3>${all('items').length||kids().length?'Neu: Die App denkt jetzt mit':'Willkommen bei Familienkram'}</h3><p>${all('items').length||kids().length?'Eine Minute für Namen, Kind und Elternzeit, dann weiß sie, was bei euch wann dran ist. Eure Einträge sind alle noch da.':'Eine Minute für Namen, Kind und Elternzeit. Danach weiß die App, was bei euch wann dran ist.'}</p><div class="bar">${btn('setup','Los geht’s','','go')}</div></div>`;
  return o}
