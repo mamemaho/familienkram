@@ -1,5 +1,6 @@
 // Termine aus Bildschirmfotos einer Kalenderliste. Gelesen wird auf dem Gerät, die Bilder gehen nirgendwohin und werden nicht gespeichert.
 import {$,esc,D,today,diff,nah,long,pl,isD,icon} from './util.js';
+import {wischbar,fliege as flug,inFlug} from './wisch.js';
 import {S,all,put} from './store.js';
 import {members} from './views.js';
 import {show,hd,sheet,opt} from './forms.js';
@@ -75,25 +76,15 @@ function zeigeKarte(){const e=offen,n=L.filter(x=>x.erl).length+1,ges=n-1+frage(
  :`<h3 class="bkn">${esc(e.t)}</h3><p class="bkw">${nah(e.d,long)}</p><p class="bkw">${e.z?`${uhr(e.z)}${e.e?` bis ${uhr(e.e)}`:''} Uhr`:'Ganztägig'}${dauer(e.z,e.e)?`<small>${dauer(e.z,e.e)}</small>`:''}</p>${e.o?`<p class="soft">${esc(e.o)}</p>`:''}${e.ok?'':'<p class="late">Schwer zu lesen. Stimmt das so?</p>'}`}</div></div>
  ${n===1&&!karteFest?'<p class="soft bkh">Wisch die Karte nach rechts zum Übernehmen, nach links für Nicht.</p>':''}<div class="bkb">${X('bknein',`${icon('left')}Nicht`,'nein')}${X('bkja',`Übernehmen${icon('right')}`,'ja')}</div>
  <div class="bar" style="justify-content:center">${stift||!e.d?'':'<button type="button" class="lk" data-a="bkstift">Ändern</button>'}<button type="button" class="lk" data-a="bkliste">Alle als Liste</button></div>
- ${members().length>1?`<label>Wer hat die Termine?<select id="bk_w">${opt([['','Noch offen'],...members().map(m=>[m,m]),['beide','Beide zusammen']],wem)}</select></label>`:''}${gruss?`<p class="soft">${gruss}</p>`:''}`;if(!karteFest)wischbar($('bk_k'))}
-/* Wischen: nach rechts übernehmen, nach links nicht. Farbe und Stempel zeigen schon beim Ziehen, was passiert */
-let fliegt=false;
-const ruhe_=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-const lage=(k,x)=>{const w=k.offsetWidth||320,q=Math.min(1,Math.abs(x)/(w*.3));k.style.transform=x?`translateX(${x}px) rotate(${x/w*9}deg)`:'';k.style.setProperty('--ja',x>0?q:0);k.style.setProperty('--nein',x<0?q:0)};
-function wischbar(k){let a=null,x=0,zieht=false;
- k.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button||fliegt||e.target.closest('button'))return;a={x:e.clientX,y:e.clientY,t:e.timeStamp,id:e.pointerId};x=0;zieht=false});
- k.addEventListener('pointermove',e=>{if(!a||e.pointerId!==a.id)return;const dx=e.clientX-a.x,dy=e.clientY-a.y;if(!zieht){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){a=null;return}if(Math.abs(dx)<8)return;zieht=true;try{k.setPointerCapture(a.id)}catch{}k.style.transition='none'}x=dx;lage(k,x)});
- const los=e=>{if(!a)return;const b=a,t=Math.max(1,e.timeStamp-b.t);a=null;if(!zieht)return;zieht=false;k.style.transition='';const weit=Math.abs(x)>k.offsetWidth*.3||Math.abs(x)>45&&Math.abs(x)/t>.55;if(e.type==='pointerup'&&weit)fliege(x>0);else lage(k,0)};
- k.addEventListener('pointerup',los);k.addEventListener('pointercancel',los)}
-// Auch beim Tippen auf die Knöpfe fliegt die Karte zur passenden Seite. So lernt man die Richtung nebenbei
-export function fliege(ja){const k=$('bk_k'),e=offen;if(fliegt||!e)return;if(!k||!k.classList.contains('bkz2')||ruhe_())return antwort(ja);fliegt=true;lage(k,(ja?1:-1)*(k.offsetWidth+80));k.style.opacity='0';setTimeout(()=>{fliegt=false;if(karte&&offen===e&&$('bk_k')===k)antwort(ja)},190)}
+ ${members().length>1?`<label>Wer hat die Termine?<select id="bk_w">${opt([['','Noch offen'],...members().map(m=>[m,m]),['beide','Beide zusammen']],wem)}</select></label>`:''}${gruss?`<p class="soft">${gruss}</p>`:''}`;if(!karteFest)wischbar($('bk_k'),fliege)}
+export function fliege(ja){const k=$('bk_k'),e=offen;if(!e)return;flug(k,ja,()=>{if(karte&&offen===e&&$('bk_k')===k)antwort(ja)})}
 function lesen(){const e=offen;if(!e||!$('bkt'))return!!e?.d;const d=$('bkd').value;if(!isD(d)){$('bkd').focus();return false}const ohne=!e.d;e.t=$('bkt').value.trim()||e.t;e.d=d;e.z=$('bkz').value;e.e=e.z?$('bke').value:'';e.ok=true;stift=false;
  // Fehlt auf einem Bild der Tag, gehören meist alle Termine darauf zum selben
  if(ohne)L.forEach(x=>{if(!x.d&&!x.erl){x.d=d;x.alt=da(x)}});return true}
 export function antwort(ja){const e=offen;if(!e)return;if(ja&&!lesen())return;let id='';if(ja){const[i,o]=eintrag(e,wem);if(!S.items[i]){put('items',i,o);id=i}}e.erl=ja?'ja':'nein';weg.push([e,id]);sortiere();naechste()}
-export function zurueck(){if(fliegt)return;const x=weg.pop();if(!x)return;const[e,id]=x;if(id)put('items',id,null);e.erl='';e.alt=false;offen=e;stift=false;karte=true;zeigeKarte()}
+export function zurueck(){if(inFlug())return;const x=weg.pop();if(!x)return;const[e,id]=x;if(id)put('items',id,null);e.erl='';e.alt=false;offen=e;stift=false;karte=true;zeigeKarte()}
 export const stiften=()=>{stift=true;zeigeKarte();$('bkt').focus()};
-export const alsListe=()=>{if(fliegt)return;karte=false;offen=null;zeige(gruss)};
+export const alsListe=()=>{if(inFlug())return;karte=false;offen=null;zeige(gruss)};
 export const alsKarte=()=>{merke();karte=true;naechste()};
 export const istKarte=()=>karte;
 function schluss(){const j=L.filter(e=>e.erl==='ja').length,n=L.filter(e=>e.erl==='nein').length,a=L.filter(e=>!e.erl&&e.alt).length,v=L.filter(e=>!e.erl&&!e.alt).length,z=[n&&`${n} nicht übernommen`,a&&`${a} ${a===1?'stand':'standen'} schon in der App`,v&&`${v} ${v===1?'ist':'sind'} schon vorbei`].filter(Boolean);

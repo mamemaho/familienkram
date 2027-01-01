@@ -22,7 +22,7 @@ export const KK={gkv:'gesetzlich',pkv:'privat',beihilfe:'Beihilfe und privat',mi
 export const GIFT={BW:'0761 19240',BY:'089 19240',BE:'030 19240',BB:'030 19240',HB:'0551 19240',HH:'0551 19240',NI:'0551 19240',SH:'0551 19240',HE:'06131 19240',RP:'06131 19240',SL:'06131 19240',NW:'0228 19240',MV:'0361 730730',SN:'0361 730730',ST:'0361 730730',TH:'0361 730730'};
 
 /* ---------- Feste ---------- */
-const occIn=(f,y)=>{const p={Weihnachten:'-12-24',Nikolaus:'-12-06',Valentinstag:'-02-14'}[f.occ];if(p)return y+p;
+export const occIn=(f,y)=>{const p={Weihnachten:'-12-24',Nikolaus:'-12-06',Valentinstag:'-02-14'}[f.occ];if(p)return y+p;
  if(f.occ==='Ostern')return easter(y);if(f.occ==='Vatertag')return plus(easter(y),39);
  if(f.occ==='Muttertag'){const d=new Date(y,4,1);d.setDate(1+(7-d.getDay())%7+7);return iso(d)}
  return isD(f.date)?iso(new Date(y,+f.date.slice(5,7)-1,+f.date.slice(8))):''};

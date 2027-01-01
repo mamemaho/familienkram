@@ -28,14 +28,16 @@ const offen=o=>o.r==='f'&&S.routine[o.nach]||null;
 
 /* ---------- Wann ist es dran? ---------- */
 // Für feste Tage: der letzte vorgesehene Tag bis heute und der nächste danach. Wer etwas früher dran war, hat es trotzdem erledigt.
+// Ausgelassen zählt für den Rhythmus wie erledigt
+const stand=o=>(o.last||'')>(o.sk||'')?o.last||'':o.sk||'';
 function fest(o,T){const tg=o.tg?.length?o.tg:[1];let a='',b='';for(let i=0;i<7;i++){const d=plus(T,-i);if(tg.includes(wt(d))){a=d;break}}for(let i=1;i<8;i++){const d=plus(T,i);if(tg.includes(wt(d))){b=d;break}}
- let v=plus(a,-7);for(let i=1;i<7;i++){const d=plus(a,-i);if(tg.includes(wt(d))){v=d;break}}const frueh=x=>Math.min(2,Math.floor(x/3)),L=o.last||'';
+ let v=plus(a,-7);for(let i=1;i<7;i++){const d=plus(a,-i);if(tg.includes(wt(d))){v=d;break}}const frueh=x=>Math.min(2,Math.floor(x/3)),L=stand(o);
  if(a>=(o.ab||a)&&!(L&&L>=plus(a,-frueh(diff(a,v)))))return a;return L&&L>=plus(b,-frueh(diff(b,a)))&&L>a?plus(b,diff(b,a)):b}
-export function faellig(o,T=today(),tief=0){if(o.r==='t')return fest(o,T);
- if(o.r==='f'){const p=offen(o);if(p&&tief<4){if(p.last&&(!o.last||o.last<p.last)&&p.last>=(o.ab||''))return p.last;return faellig(p,T,tief+1)}}
- const n=Math.max(1,+o.alle||7);return o.last?plus(o.last,n):o.ab||T}
+export function faellig(o,T=today(),tief=0){if(o.sp&&o.sp>(o.last||'')&&o.sp>=T)return o.sp;if(o.r==='t')return fest(o,T);
+ if(o.r==='f'){const p=offen(o);if(p&&tief<4){if(p.last&&stand(o)<p.last&&p.last>=(o.ab||''))return p.last;return faellig(p,T,tief+1)}}
+ const n=Math.max(1,+o.alle||7);return stand(o)?plus(stand(o),n):o.ab||T}
 // Wartet noch darauf, dass die Arbeit davor erledigt ist
-export const wartet=o=>{const p=offen(o);return!!p&&!(p.last&&(!o.last||o.last<p.last)&&p.last>=(o.ab||''))};
+export const wartet=o=>{const p=offen(o);return!!p&&!(p.last&&stand(o)<p.last&&p.last>=(o.ab||''))};
 export const wer=o=>o.w==='wechsel'?(members().length>1?members().slice(0,2).find(m=>m!==o.lw)||members()[0]:members()[0]):members().includes(o.w)?o.w:'';
 export const liste=(T=today())=>all('routine').map(o=>({...o,due:faellig(o,T),wa:wartet(o),wer:wer(o)})).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:(a.wa?1:0)-(b.wa?1:0)||a.n.localeCompare(b.n,'de'));
 const rhythmus=o=>o.r==='t'?(o.tg?.length>=7?'jeden Tag':list((o.tg||[]).slice().sort().map(i=>o.tg.length>2?TG[i]:LANG[i].toLowerCase()+'s'))):o.r==='f'&&offen(o)?`nach „${offen(o).n}“`:+o.alle===1?'jeden Tag':+o.alle===7?'jede Woche':`alle ${o.alle||7} Tage`;
