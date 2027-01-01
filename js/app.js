@@ -33,6 +33,7 @@ import * as Di from './dienst.js';
 import * as Ml from './leiter.js';
 import * as Rt from './rettung.js';
 import * as Tw from './tagwechsel.js';
+import * as Wo from './woche.js';
 import * as Bi from './bildkal.js';
 import * as Mg from './morgen.js';
 import {fsClose} from './flows.js';
@@ -51,7 +52,7 @@ function render(){raf=0;if(store.zu())return;Kr.umzug();const a=document.activeE
  pics($('view'));try{const n=V.entries().filter(e=>e.k==='i'&&e.date&&e.date<=today()&&(!named()||!e.who||e.who===me()||e.who==='beide')).length;if(navigator.setAppBadge&&globalThis.Notification?.permission==='granted')n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch{}}
 const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{render();if(N.an()&&$('fs').open)N.zeichne();if(Fl.F?.n==='denk')Fl.denk();seiteNeu()})};
 // Offene Vollbildseiten zeichnen sich nach jeder Änderung neu
-function seiteNeu(){if(!$('fs').open)return;const p=document.querySelector('#fsb [data-plan]')?.dataset.plan;if(!p)return;if(/^(startklar|job)$/.test(p))return Sr.neu();if(document.activeElement?.dataset?.nz)return;({haushalt:Hh.haushalt,naechte:Nn.naechte,helfer:Nn.helfer,tagebuch:Bu.tagebuch,geld:Ge.geld,zuhause:Zu.zuhause,auswahl:Au.seite,feier:Fe.feier,dienst:()=>Di.seite(),leiter:()=>Ml.seite()})[p]?.()}
+function seiteNeu(){if(!$('fs').open)return;const p=document.querySelector('#fsb [data-plan]')?.dataset.plan;if(!p)return;if(/^(startklar|job)$/.test(p))return Sr.neu();if(document.activeElement?.dataset?.nz)return;({haushalt:Hh.haushalt,naechte:Nn.naechte,helfer:Nn.helfer,tagebuch:Bu.tagebuch,geld:Ge.geld,zuhause:Zu.zuhause,auswahl:Au.seite,feier:Fe.feier,dienst:()=>Di.seite(),leiter:()=>Ml.seite(),woche:()=>Wo.seite()})[p]?.()}
 const go=(f)=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const v=document.startViewTransition(()=>{f();render()});for(const p of[v.ready,v.finished])p?.catch(()=>{})}else{f();render()}};
 
 /* ---------- Erledigen ---------- */
@@ -246,6 +247,8 @@ const A={
   $('found').innerHTML=found.length?`<h3 style="margin-top:20px">${found.length} gefunden</h3>${found.map((f,n)=>`<label class="ck"><input type="checkbox" id="c${n}" checked><span><b>${esc(f.fest?`${f.occ}: ${f.name}`:f.title)}</b><br><span class="soft">${f.shop?'Einkaufsliste':f.fest?'Geschenke':CAT[f.cat].n}${f.date?' · '+fmt(f.date):''}${f.time?', '+esc(f.time)+' Uhr':''}${f.repeat?', '+REP[f.repeat].toLowerCase():''}</span></span></label>`).join('')}<div class="bar"><button type="button" class="btn go" data-a="takeall">Übernehmen</button></div>`:'<p>Nichts gefunden.</p>'},
  takeall:()=>{let n=0;found.forEach((f,i)=>{if(!$('c'+i).checked)return;n++;if(f.shop)addShop(shopParse(f.title));else if(f.fest)put('feste',nid(),{name:f.name,occ:f.occ,date:f.date,noyear:true,ideas:[]});else put('items',nid(),{...base0,...f,date:f.date||(f.time||f.repeat?today():''),who:owner(CAT[f.cat].h),step:f.cat==='geld'&&/einreich/i.test(f.title)?1:f.cat==='medi'&&/abhol/i.test(f.title)?2:f.cat==='kind'&&f.date?1:0,created:today()})});close();toast(`${n} Sachen aus dem Kopf`)},
  calform:()=>Fo.calForm(()=>{const n=calList(fv()).length;return n===1?'1 Eintrag':n+' Einträge'}),calsave:()=>toCal(calList(fv())),ics:id=>ios()&&Ue.weg()!=='n'?uebergib(id):toCal([{...S.items[id],id}]),caldone:()=>{setDev({exp:Fo.sheet.exp});imKal(Fo.sheet.l)},callink:()=>{setDev({exp:Fo.sheet.exp});imKal(Fo.sheet.l);copy(Fo.sheet.u)},calfile:()=>{const s=Fo.sheet;deliver('familienkram.ics',s.d,()=>{setDev({exp:s.exp});imKal(s.l)})},
+ // Woche auf einen Blick
+ wochenblick:()=>{if($('sh').open)close();Wo.seite()},woblatt:n=>Wo.blaettern(n),wospring:d=>Wo.springe(d),woteil:()=>shareText(Wo.text()),
  // Übergabe an den neuen Tag
  rest:()=>Tw.seite(),twja:()=>{buzz();Tw.antwort(true)},twnein:()=>Tw.antwort(false),twback:()=>Tw.zurueck(),twalle:()=>Tw.alle(),twdatum:()=>Tw.mitDatum(),twtag:()=>{if(!Tw.verschieben())toast('Bitte einen Tag ab heute wählen')},
  twok:()=>Tw.erledigt(e=>{if(e.a==='haus'){const r=Hh.erledigt(e.id);return r.weg}const o={...S.items[e.id]},v=new Set(all('log').map(l=>l.id));finish(e.id);$('toast').hidden=true;const l=all('log').find(x=>!v.has(x.id));return()=>{put('items',e.id,o);if(l)put('log',l.id,null)}}),
@@ -344,7 +347,7 @@ document.addEventListener('paste',e=>{if(e.target.id!=='neu')return;const t=e.cl
 store.rules(Object.keys(CAT),OCC,Object.keys(REP));
 // Erst angleichen, dann zeichnen. Mehrere Änderungen auf einmal lösen das nur einmal aus
 let gleich=0;listen(c=>{draw();Mg.merke();if(!gleich&&(!c||/^(kinder|feste|feier|items)$/.test(c))){gleich=1;queueMicrotask(()=>{gleich=0;Nm.angleichen()})}},k=>{$('msg').hidden=false;$('msg').textContent=k==='blocked'?'Bitte schließ andere Fenster dieser App.':'Speichern hat nicht geklappt. Bitte App neu öffnen.'});
-const jump={'#heute':()=>{close();fsClose();A.tab('heute')},'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht(),'#zehn':()=>A.zehn(),'#haushalt':()=>A.haushalt(),'#geld':()=>A.geld(),'#tagebuch':()=>A.tagebuch(),'#feier':()=>A.feier(),'#dienst':()=>A.dienst(),'#rettung':()=>A.rettung(),'#milchleiter':()=>A.milchleiter()};
+const jump={'#heute':()=>{close();fsClose();A.tab('heute')},'#neu':()=>A.add(),'#einkauf':()=>A.gosub('einkauf:liste'),'#abgleich':()=>A.syncopen(),'#essen':()=>A.essen(),'#nacht':()=>A.nacht(),'#zehn':()=>A.zehn(),'#haushalt':()=>A.haushalt(),'#geld':()=>A.geld(),'#tagebuch':()=>A.tagebuch(),'#feier':()=>A.feier(),'#dienst':()=>A.dienst(),'#rettung':()=>A.rettung(),'#woche':()=>A.wochenblick(),'#milchleiter':()=>A.milchleiter()};
 // Nachts auf Wunsch gleich dunkel. Wer die App nur kurz verlässt, behält, was offen war.
 const vonSelbst=()=>{if(dev().nacht&&N.stunde()&&N.klein().length&&!$('sh').open&&!$('fs').open)N.nacht();else if(today()===day)Tw.vonSelbst()};let weg=0;
 nav();

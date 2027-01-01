@@ -15,7 +15,7 @@ const two=n=>String(n).padStart(2,'0'), uhr=t=>t.replace(/^0/,'').replace(/:00$/
 
 /* ---------- Was an einem Tag ansteht ---------- */
 const VONSELBST=i=>i.cal||i.time&&/^(termin|wir)$/.test(i.cat);
-function trifft(i,d){if(i.date===d)return true;if(!i.repeat||!i.date||i.date>d||!VONSELBST(i))return false;const n=+i.repeat.slice(1),k=i.repeat[0];let x=i.date;for(let j=1;x<d&&j<4000;j++)x=k==='d'?plus(i.date,n*j):k==='w'?plus(i.date,7*n*j):mon(i.date,n*j);return x===d}
+export function trifft(i,d){if(i.date===d)return true;if(!i.repeat||!i.date||i.date>d||!VONSELBST(i))return false;const n=+i.repeat.slice(1),k=i.repeat[0];let x=i.date;for(let j=1;x<d&&j<4000;j++)x=k==='d'?plus(i.date,n*j):k==='w'?plus(i.date,7*n*j):mon(i.date,n*j);return x===d}
 const nurText=h=>{const e=document.createElement('template');e.innerHTML=h;return e.content.textContent.trim()};
 export function tag(d){const alt=globalThis.__shift,s=(alt||0)+(+D(d)+5*36e5-+now());globalThis.__shift=s;
  try{const E=entries(),I=E.filter(e=>e.k==='i'),wer=i=>named()&&i.who&&i.who!==me()&&i.who!=='beide'?` (${i.who})`:'',L=[];
