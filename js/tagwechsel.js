@@ -8,7 +8,7 @@ import {show,hd} from './forms.js';
 import {liste} from './haushalt.js';
 import {wischbar,fliege,inFlug} from './wisch.js';
 const ZURUECK=7;
-const schritt=(d,r,i)=>{const n=+r.slice(1)*i,k=r[0];return k==='d'?plus(d,n):k==='w'?plus(d,7*n):mon(d,n)};
+export const schritt=(d,r,i)=>{const n=+r.slice(1)*i,k=r[0];return k==='d'?plus(d,n):k==='w'?plus(d,7*n):mon(d,n)};
 // Räumen sich von selbst auf, sobald der Tag vorbei ist
 export const vonselbst=i=>!!(i.cal||i.time&&/^(termin|wir)$/.test(i.cat));
 export const naechster=(d,r,T)=>{let i=1,x=schritt(d,r,1);while(x<T&&i<4000)x=schritt(d,r,++i);return x};
@@ -20,7 +20,7 @@ export function uebrig(){const T=today(),ab=[plus(T,-ZURUECK),dev().restab||plus
  for(const i of all('items')){if(!meins(i.who)||!i.date)continue;
   if(!vonselbst(i)){if(!i.done&&i.date<T)o.push({a:'aufgabe',k:`i_${i.id}_${i.date}`,id:i.id,t:i.title,d:i.date,z:i.time,n:i.note,i});continue}
   // Termine: die App hat sie schon weggeräumt, wiederkehrende stehen auf dem nächsten Mal
-  let d='';if(i.repeat&&!i.done){let j=1;d=schritt(i.date,i.repeat,-1);while(d>=T&&j<400)d=schritt(i.date,i.repeat,-++j);if(i.date<T)d=i.date;if(d<(i.created||''))d=''}else if(i.au)d=i.date;
+  let d='';if(i.repeat&&!i.done){let j=1;d=schritt(i.date,i.repeat,-1);while(d>=T&&j<400)d=schritt(i.date,i.repeat,-++j);if(i.date<T){d=i.date;for(let x=1,y;x<4000&&(y=schritt(i.date,i.repeat,x))<T;x++)d=y}if(d<(i.created||''))d=''}else if(i.au)d=i.date;
   if(d&&d<T&&d>=(i.repeat?ab:plus(T,-ZURUECK))&&!gefragt(`i_${i.id}_${d}`))o.push({a:'termin',k:`i_${i.id}_${d}`,id:i.id,t:i.title,d,z:i.time,n:i.note,i})}
  if(!weg('ges'))for(const f of all('feste')){if(AUTO.includes(f.occ))continue;const d=ONCE.includes(f.occ)?f.date:[+T.slice(0,4),+T.slice(0,4)-1].map(y=>occIn(f,y)).find(x=>x&&x<T);if(d&&d<T&&d>=ab&&!gefragt(`f_${f.id}_${d}`))o.push({a:'fest',k:`f_${f.id}_${d}`,id:f.id,t:`${f.occ}: ${f.name}`,d,z:'',n:'',f})}
  if(!weg('haushalt'))for(const r of liste(T))if(r.due<T&&!r.wa&&meins(r.wer)&&!gefragt(`r_${r.id}_${r.due}`))o.push({a:'haus',k:`r_${r.id}_${r.due}`,id:r.id,t:r.n,d:r.due,z:'',n:r.note,r});
